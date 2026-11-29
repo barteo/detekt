@@ -1,0 +1,66 @@
+name: detekt on kc
+
+# Builds detekt on kc (kc/build.sh) against kotlin-compiler-go at the
+# commit kc/build.sh pins (KC_COMMIT), and compares its findings over
+# kc/test/src with kc/test/want.txt.
+
+on:
+  push:
+    branches: [kc-analysis-api]
+  pull_request:
+    branches: [kc-analysis-api]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+
+jobs:
+  detekt-on-kc:
+    name: detekt on kc
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # kc, where kc/build.sh checks it out: it uses a checkout at
+      # KC_COMMIT as it is.
+      - name: Read KC_COMMIT
+        id: kc
+        run: echo "commit=$(sed -n 's/^KC_COMMIT=//p' kc/build.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: barteo/kotlin-compiler-go
+          ref: ${{ steps.kc.outputs.commit }}
+          path: kc/build/kc
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: kc/build/kc/go.mod
+          cache-dependency-path: kc/build/kc/go.mod
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # kc's Analysis API jar and the jars it needs, and detekt's
+      # dependencies, from Maven Central.
+      - name: Cache kc's Analysis API jar
+        uses: actions/cache@v6
+        with:
+          path: kc/build/kc/jvm/ksp/build
+          key: kc-ksp-${{ hashFiles('kc/build/kc/jvm/aa-api/build.sh', 'kc/build/kc/jvm/ksp/build.sh') }}
+      - name: Cache detekt's dependencies
+        uses: actions/cache@v6
+        with:
+          path: kc/build/m2
+          key: kc-detekt-m2-${{ hashFiles('kc/build.sh') }}
+          restore-keys: kc-detekt-m2-
+
+      - name: detekt on kc over its fixture
+        run: kc/build.sh test
