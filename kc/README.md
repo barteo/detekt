@@ -31,6 +31,19 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
 - **`build.sh test`** runs `--all-rules` over `test/src` and compares the
   findings, one `file:line:column rule` per line, with `test/want.txt`, which
   is what stock detekt-cli finds there. `DETEKT_UPDATE=1` rewrites it.
+- **`bench/vs-stock.sh`** times stock detekt-cli with `--parallel` against
+  `run.sh`, round robin, and compares their findings:
+
+  ```bash
+  STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- -i src --analysis-mode full --all-rules -cp ... --jdk-home ...
+  ```
+
+  With `STOCK_FRAGMENTS=common=DIR;jvm=DIR:common`, stock gets a source
+  module per fragment, each depending on the fragments it refines, as
+  Gradle's multiplatform compilations do. That's `bench/stock-mpp`, stock's
+  `EnvironmentAware.kt` patched, compiled by `KOTLINC` (default: `kotlinc`
+  on `PATH`). Plain detekt-cli puts all the roots in one module, where an
+  `expect` declaration and its `actual` one clash.
 - `KC_DETEKT_OUT` puts the build somewhere other than `kc/build`. kc's
   `jvm/detekt/build.sh` uses it to build this branch at a pinned commit into
   its own tree, for its CI.
