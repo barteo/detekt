@@ -623,20 +623,29 @@ class UnusedPrivatePropertySpec(val env: KotlinEnvironmentContainer) {
             """.trimIndent()
             assertThat(subject.lintWithContext(env, code, allowCompilationErrors = true)).hasSize(1)
         }
+
+        @Test
+        fun `does not report a private property assigned in an actual class - #8641`() {
+            val code = """
+                expect class OAuthClientSettings {
+                    actual val environment: Int
+                }
+                actual class OAuthClientSettings() {
+                    private var _environment: Int = -1
+                    actual val environment: Int
+                        get() = _environment
+
+                    fun configure(environment: Int) {
+                        _environment = environment
+                    }
+                }
+            """.trimIndent()
+            assertThat(subject.lintWithContext(env, code, allowCompilationErrors = true)).isEmpty()
+        }
     }
 
     @Nested
     inner class `properties in primary constructors` {
-
-        @Test
-        fun `reports unused vararg parameter`() {
-            val code = """
-               class Test(vararg unused: Any)
-            """.trimIndent()
-
-            assertThat(subject.lintWithContext(env, code))
-                .hasSize(1)
-        }
 
         @Test
         fun `not reports used vararg parameter`() {
@@ -677,22 +686,10 @@ class UnusedPrivatePropertySpec(val env: KotlinEnvironmentContainer) {
             val code = """
                 class Test(private val unused: Any)
             """.trimIndent()
-            assertThat(subject.lintWithContext(env, code)).hasSize(1)
-        }
-
-        @Test
-        fun `reports for multiple classes with same properties name in the same file`() {
-            val code = """
-                class C(initial:Int = 0){
-                
-                constructor(c:Float, d:Float):this(c.toInt()){
-                   println(c)
-                }
-                  
-               }
-            """.trimIndent()
-
-            assertThat(subject.lintWithContext(env, code)).isNotEmpty()
+            assertThat(subject.lintWithContext(env, code))
+                .singleElement()
+                .hasMessage("Private property `unused` is unused.")
+                .hasTextLocation("unused")
         }
 
         @Test
@@ -745,7 +742,10 @@ class UnusedPrivatePropertySpec(val env: KotlinEnvironmentContainer) {
                     }
                 }
             """.trimIndent()
-            assertThat(subject.lintWithContext(env, code)).hasSize(1)
+            assertThat(subject.lintWithContext(env, code))
+                .singleElement()
+                .hasMessage("Private property `text` is only used as constructor parameter.")
+                .hasTextLocation(18 to 21)
         }
 
         @Test
@@ -864,41 +864,12 @@ class UnusedPrivatePropertySpec(val env: KotlinEnvironmentContainer) {
 
     @Nested
     inner class `parameters in primary constructors` {
-        @Test
-        fun `reports unused parameter`() {
-            val code = """
-                class Test(unused: Any)
-            """.trimIndent()
-            assertThat(subject.lintWithContext(env, code)).hasSize(1)
-        }
 
         @Test
         fun `does not report used parameter for calling super`() {
             val code = """
                 open class Parent(val ignored: Any)
                 class Test(used: Any) : Parent(used)
-            """.trimIndent()
-            assertThat(subject.lintWithContext(env, code)).isEmpty()
-        }
-
-        @Test
-        fun `does not report used parameter in init block`() {
-            val code = """
-                class Test(used: Any) {
-                    init {
-                        used.toString()
-                    }
-                }
-            """.trimIndent()
-            assertThat(subject.lintWithContext(env, code)).isEmpty()
-        }
-
-        @Test
-        fun `does not report used parameter to initialize property`() {
-            val code = """
-                class Test(used: Any) {
-                    val usedString = used.toString()
-                }
             """.trimIndent()
             assertThat(subject.lintWithContext(env, code)).isEmpty()
         }
@@ -913,23 +884,6 @@ class UnusedPrivatePropertySpec(val env: KotlinEnvironmentContainer) {
                 ) : Detektion by result
             """.trimIndent()
             assertThat(subject.lintWithContext(env, code)).isEmpty()
-        }
-    }
-
-    @Nested
-    inner class `secondary parameters` {
-        @Test
-        fun `report unused parameters in secondary constructors`() {
-            val code = """
-                private class ClassWithSecondaryConstructor {
-                    constructor(used: Any, unused: Any) {
-                        used.toString()
-                    }
-                
-                    constructor(used: Any)
-                }
-            """.trimIndent()
-            assertThat(subject.lintWithContext(env, code)).hasSize(2)
         }
     }
 }

@@ -19,22 +19,17 @@ class PotentialBugProvider : DefaultRuleSetProvider {
             listOf(
                 ::AvoidReferentialEquality,
                 ::Deprecation,
-                ::DontDowncastCollectionTypes,
-                ::DoubleMutabilityForCollection,
                 ::ElseCaseInsteadOfExhaustiveWhen,
                 ::EqualsAlwaysReturnsTrueOrFalse,
                 ::EqualsWithHashCodeExist,
+                ::EqualsWithHashCodeUseSameFields,
                 ::ExitOutsideMain,
                 ::ExplicitGarbageCollectionCall,
                 ::HasPlatformType,
                 ::ImplicitDefaultLocale,
                 ::InvalidRange,
-                ::IteratorHasNextCallsNextMethod,
-                ::IteratorNotThrowingNoSuchElementException,
                 ::LateinitUsage,
-                ::MapGetWithNotNullAssertionOperator,
                 ::MissingPackageDeclaration,
-                ::MissingUseCall,
                 ::NullCheckOnMutableProperty,
                 ::UnconditionalJumpStatementInLoop,
                 ::UnnamedParameterUse,
@@ -54,8 +49,8 @@ class PotentialBugProvider : DefaultRuleSetProvider {
                 ::CastNullableToNonNullableType,
                 ::UnusedUnaryOperator,
                 ::PropertyUsedBeforeDeclaration,
-                ::CharArrayToStringCall,
                 ::MissingSuperCall,
+                ::IgnoredJavaDefaultMethod,
             )
         )
 }

@@ -1,7 +1,7 @@
 # detekt on kc
 
-This branch (`kc-analysis-api`) is detekt's tag `v2.0.0-alpha.6` plus kc's
-changes to it, one commit each, and the commits adding this directory. With
+This branch (`kc-analysis-api`) is detekt's `main` plus kc's changes to it,
+and the commits adding this directory. With
 the changes, detekt-cli analyzes on
 [kc](https://github.com/barteo/kotlin-compiler-go)'s Analysis API session
 (`jvm/kc-aa`'s `KcStandalone`) instead of the Analysis API's standalone one.

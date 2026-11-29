@@ -17,13 +17,11 @@ class PerformanceProvider : DefaultRuleSetProvider {
         RuleSet(
             ruleSetId,
             listOf(
-                ::ForEachOnRange,
                 ::SpreadOperator,
+                ::UnnecessarySubjectlessWhen,
                 ::UnnecessaryInitOnArray,
                 ::UnnecessaryTemporaryInstantiation,
                 ::UnnecessaryTypeCasting,
-                ::ArrayPrimitive,
-                ::CouldBeSequence,
                 ::UnnecessaryPartOfBinaryExpression,
             )
         )

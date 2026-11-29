@@ -2,29 +2,8 @@
 
 package dev.detekt.generator
 
-import com.beust.jcommander.JCommander
-import kotlin.system.exitProcess
+import com.github.ajalt.clikt.core.main
 
-@Suppress("detekt.SpreadOperator")
 fun main(args: Array<String>) {
-    val options = GeneratorArgs()
-    val parser = JCommander(options)
-    parser.parse(*args)
-
-    if (options.help) {
-        parser.usage()
-        exitProcess(0)
-    }
-
-    val generator = Generator(
-        inputPaths = options.inputPath,
-        textReplacements = options.textReplacements,
-        documentationPath = options.documentationPath,
-        configPath = options.configPath,
-    )
-    if (options.generateCustomRuleConfig) {
-        generator.executeCustomRuleConfig()
-    } else {
-        generator.execute()
-    }
+    GeneratorArgs().main(args)
 }

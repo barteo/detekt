@@ -17,13 +17,13 @@ val pluginsJarFiles = configurations.resolvable("pluginsJarFiles") {
 
 @Suppress("MagicNumber")
 dependencies {
-    implementation(libs.jcommander)
+    implementation(libs.clikt.core)
     implementation(projects.detektApi)
     implementation(projects.detektTooling)
     implementation(projects.detektUtils)
     implementation(libs.kotlin.compiler) {
         version {
-            strictly(libs.versions.kotlin.get())
+            strictly(libs.versions.kotlin.analysisApi.get())
         }
     }
     runtimeOnly(projects.detektCore)
@@ -69,6 +69,8 @@ tasks {
         filesMatching("META-INF/services/**") {
             duplicatesStrategy = DuplicatesStrategy.INCLUDE
         }
+        @Suppress("DEPRECATION") // This flag will be disabled and removed in the next major version of Shadow.
+        enableKotlinModuleRemapping = false
     }
 
     shadowDistZip {
@@ -77,6 +79,16 @@ tasks {
     shadowDistTar { enabled = false }
     distZip { enabled = false }
     distTar { enabled = false }
+
+    test {
+        dependsOn(shadowJar)
+
+        val detektJarPath = shadowJar.map { it.archiveFile.get().asFile.absolutePath }
+
+        doFirst {
+            systemProperty("detektJarPath", detektJarPath.get())
+        }
+    }
 
     val runWithHelpFlag = register<JavaExec>("runWithHelpFlag") {
         outputs.upToDateWhen { true }

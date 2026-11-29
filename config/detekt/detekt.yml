@@ -106,8 +106,6 @@ performance:
 potential-bugs:
   AvoidReferentialEquality:
     active: true
-  DontDowncastCollectionTypes:
-    active: true
   ElseCaseInsteadOfExhaustiveWhen:
     active: true
   ExitOutsideMain:
@@ -118,8 +116,6 @@ potential-bugs:
     active: true
   ImplicitUnitReturnType:
     active: true
-  MapGetWithNotNullAssertionOperator:
-    active: true
   UnconditionalJumpStatementInLoop:
     active: true
   UnreachableCatchBlock:
@@ -128,6 +124,38 @@ potential-bugs:
     active: true
     excludes: ['**/test/**', '**/*.Test.kt', '**/*.Spec.kt']
   UselessPostfixExpression:
+    active: true
+
+standard-library:
+  DontDowncastCollectionTypes:
+    active: true
+  MapGetWithNotNullAssertionOperator:
+      active: true
+  RedundantHigherOrderMapUsage:
+    active: true
+  TrimMultilineRawString:
+    active: true
+  UnnecessaryFilter:
+    active: true
+  UnnecessaryLet:
+    active: true
+  UseAnyOrNoneInsteadOfFind:
+    active: true
+  UseCheckOrError:
+    active: true
+  UseEmptyCounterpart:
+    active: true
+  UseIfEmptyOrIfBlank:
+    active: true
+  UseIsNullOrEmpty:
+    active: true
+  UseLet:
+    active: true
+  UseOrEmpty:
+    active: true
+  UseRequire:
+    active: true
+  UseRequireNotNull:
     active: true
 
 style:
@@ -178,6 +206,9 @@ style:
         reason: 'Use AssertJ assertThatCode { }.isInstanceOf() or assertThatExceptionOfType().isThrownBy { } instead.'
       - value: 'org.junit.jupiter.api.assertDoesNotThrow'
         reason: 'Use AssertJ assertThatCode { }.doesNotThrowAnyException() instead.'
+      # Remove this rule after Kotlin Analysis API dependencies use Kotlin 2.5.0 or higher
+      - value: 'org.jetbrains.kotlin.idea.references.mainReference'
+        reason: 'Removed in newer Kotlin versions.'
       # These don't have AssertJ alternatives, so just allow them:
       #- value: 'org.junit.jupiter.api.fail'
       #- value: 'org.junit.jupiter.api.assertTimeout'
@@ -227,8 +258,6 @@ style:
     active: true
   RedundantExplicitType:
     active: true
-  RedundantHigherOrderMapUsage:
-    active: true
   RedundantVisibilityModifier:
     active: true
   ReturnCount:
@@ -236,39 +265,13 @@ style:
     excludeGuardClauses: true
   SpacingAfterPackageAndImports:
     active: true
-  TrimMultilineRawString:
-    active: true
   UnderscoresInNumericLiterals:
     active: true
   UnnecessaryBackticks:
     active: true
-  UnnecessaryFilter:
-    active: true
-  UnnecessaryLet:
-    active: true
   UnnecessaryInnerClass:
     active: true
     ignoreAnnotated: ['Nested']
-  UnusedImport:
-    active: false # ktlint already have this rule enabled
-  UseAnyOrNoneInsteadOfFind:
-    active: true
-  UseCheckOrError:
-    active: true
-  UseEmptyCounterpart:
-    active: true
-  UseIfEmptyOrIfBlank:
-    active: true
-  UseIsNullOrEmpty:
-    active: true
-  UseLet:
-    active: true
-  UseOrEmpty:
-    active: true
-  UseRequire:
-    active: true
-  UseRequireNotNull:
-    active: true
   VarCouldBeVal:
     active: true
     ignoreAnnotated: ['Parameter']

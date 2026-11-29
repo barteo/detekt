@@ -36,6 +36,8 @@ configurations.apiElements {
 tasks.shadowJar {
     archiveClassifier = ""
     configurations = aaDependencies.map { listOf(it) }
+    @Suppress("DEPRECATION") // This flag will be disabled and removed in the next major version of Shadow.
+    enableKotlinModuleRemapping = false
 }
 
 val sourcesJar = tasks.register<Jar>("sourcesJar") {
@@ -55,7 +57,7 @@ val sourcesJar = tasks.register<Jar>("sourcesJar") {
 }
 
 java {
-    targetCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_17
     withSourcesJar()
 }
 

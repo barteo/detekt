@@ -10,9 +10,14 @@ import dev.detekt.gradle.internal.existingVariantOrBaseFile
 import dev.detekt.gradle.internal.setCreateBaselineTaskDefaults
 import dev.detekt.gradle.internal.setDetektTaskDefaults
 import dev.detekt.gradle.plugin.internal.mapExplicitArgMode
-import dev.detekt.gradle.plugin.internal.rootProjectDirectoryCompat
+import dev.detekt.gradle.plugin.internal.setVisibleCompat
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.attributes.Bundling
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.LibraryElements
+import org.gradle.api.attributes.Usage
+import org.gradle.api.attributes.java.TargetJvmEnvironment
 import org.gradle.api.plugins.ReportingBasePlugin
 import org.gradle.api.reporting.ReportingExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinBasePlugin
@@ -37,7 +42,6 @@ class DetektBasePlugin : Plugin<Project> {
                 DEFAULT_TEST_SRC_DIR_KOTLIN,
             )
             baseline.convention(project.layout.projectDirectory.file("detekt-baseline.xml"))
-            enableCompilerPlugin.convention(DEFAULT_COMPILER_PLUGIN_ENABLED)
             debug.convention(DEFAULT_DEBUG_VALUE)
             parallel.convention(DEFAULT_PARALLEL_VALUE)
             allRules.convention(DEFAULT_ALL_RULES_VALUE)
@@ -47,21 +51,40 @@ class DetektBasePlugin : Plugin<Project> {
             reportsDir.convention(
                 project.extensions.getByType(ReportingExtension::class.java).baseDirectory.dir("detekt")
             )
-            basePath.convention(project.rootProjectDirectoryCompat())
+            basePath.convention(project.isolated.rootProject.projectDirectory)
         }
 
         val defaultConfigFile =
-            project.file("${project.rootProjectDirectoryCompat().dir(CONFIG_DIR_NAME)}/$CONFIG_FILE")
+            project.file("${project.isolated.rootProject.projectDirectory.dir(CONFIG_DIR_NAME)}/$CONFIG_FILE")
         if (defaultConfigFile.exists()) {
             extension.config.setFrom(project.files(defaultConfigFile))
         }
 
         project.configurations.register(CONFIGURATION_DETEKT_PLUGINS) { configuration ->
-            configuration.isVisible = false
+            configuration.setVisibleCompat(false)
             configuration.isTransitive = true
             configuration.description = "The $CONFIGURATION_DETEKT_PLUGINS libraries to be used for this project."
             configuration.isCanBeResolved = true
             configuration.isCanBeConsumed = false
+
+            configuration.fromDependencyCollector(extension.dependencies.plugin)
+
+            configuration.attributes {
+                it.attribute(Category.CATEGORY_ATTRIBUTE, project.objects.named(Category::class.java, Category.LIBRARY))
+                it.attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
+                it.attribute(
+                    Bundling.BUNDLING_ATTRIBUTE,
+                    project.objects.named(Bundling::class.java, Bundling.EXTERNAL)
+                )
+                it.attribute(
+                    LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
+                    project.objects.named(LibraryElements::class.java, LibraryElements.JAR)
+                )
+                it.attribute(
+                    TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                    project.objects.named(TargetJvmEnvironment::class.java, TargetJvmEnvironment.STANDARD_JVM)
+                )
+            }
         }
 
         project.setTaskDefaults(extension)
@@ -107,8 +130,8 @@ class DetektBasePlugin : Plugin<Project> {
 
                         createBaselineTask.baseline.convention(
                             project.layout.file(
-                                extension.baseline.flatMap {
-                                    providers.provider { it.asFile.addVariantName("${sourceSet.name}SourceSet") }
+                                extension.baseline.map {
+                                    it.asFile.addVariantName("${sourceSet.name}SourceSet")
                                 }
                             )
                         )
@@ -142,9 +165,6 @@ class DetektBasePlugin : Plugin<Project> {
         private const val DEFAULT_DISABLE_RULESETS_VALUE = false
         private const val DEFAULT_ALL_RULES_VALUE = false
         private const val DEFAULT_BUILD_UPON_DEFAULT_CONFIG_VALUE = false
-
-        // This flag is ignored unless the compiler plugin is applied to the project
-        private const val DEFAULT_COMPILER_PLUGIN_ENABLED = true
     }
 }
 

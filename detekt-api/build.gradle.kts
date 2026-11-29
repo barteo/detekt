@@ -5,8 +5,8 @@ plugins {
     id("module")
     id("public-api")
     id("java-test-fixtures")
-    id("dev.drewhamilton.poko") version "0.23.1"
-    id("com.github.gmazzo.buildconfig") version "6.0.10"
+    id("dev.drewhamilton.poko") version "0.23.2"
+    id("com.github.gmazzo.buildconfig") version "6.1.2"
 }
 
 dependencies {
@@ -27,7 +27,7 @@ detekt {
 
 buildConfig {
     buildConfigField("DETEKT_VERSION", Versions.DETEKT)
-    buildConfigField("KOTLIN_IMPLEMENTATION_VERSION", libs.versions.kotlin.get())
+    buildConfigField("KOTLIN_IMPLEMENTATION_VERSION", libs.versions.kotlin.analysisApi.get())
 }
 
 tasks {

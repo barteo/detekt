@@ -5,6 +5,8 @@ import dev.detekt.cli.createSpec
 import dev.detekt.tooling.api.AnalysisResult
 import dev.detekt.tooling.api.Detekt
 import dev.detekt.tooling.api.DetektProvider
+import dev.detekt.tooling.api.InvalidConfig
+import dev.detekt.tooling.api.IssuesFound
 import dev.detekt.tooling.api.UnexpectedError
 import dev.detekt.tooling.api.spec.ProcessingSpec
 import dev.detekt.tooling.api.AnalysisMode
@@ -29,12 +31,13 @@ class Runner(private val spec: ProcessingSpec) :
         val result = call()
         when (val error = result.error) {
             is UnexpectedError -> throw error.cause
-            else -> error?.let { throw it }
+            is InvalidConfig, is IssuesFound -> throw error
+            null -> Unit
         }
     }
 
     override fun call(): AnalysisResult {
-        if (spec.projectSpec.analysisMode == AnalysisMode.full) prestartKc(spec)
+        if (spec.projectSpec.analysisMode == AnalysisMode.Full) prestartKc(spec)
         val provider = DetektProvider.load()
         val detekt: Detekt = provider.get(spec)
         return detekt.run()
