@@ -142,9 +142,12 @@ for m in "${modules[@]}"; do
 	fi
 	echo "build.sh: $m" >&2
 	# kotlin-compiler 2.4.21 put the message collector key and the K1
-	# API that the psi utilities still use behind opt-ins.
+	# API that the psi utilities still use behind opt-ins, and marks
+	# experimental some of the PSI (KtResolvable) that 2.4.10, detekt's,
+	# doesn't.
 	kotlinc -cp "$cp" -d "$classes/$m" -module-name "$m" -jvm-target 17 -jvm-default=no-compatibility -nowarn \
 		-opt-in=org.jetbrains.kotlin.config.MessageCollectorAccess -opt-in=org.jetbrains.kotlin.K1Deprecation \
+		-opt-in=org.jetbrains.kotlin.psi.KtExperimentalApi \
 		"${extra[@]}" $srcs 2>&1 | grep -v '^warning' >&2 || true
 	[ -d "$classes/$m" ] && [ -n "$(find "$classes/$m" -name '*.class' -print -quit)" ] ||
 		{ echo "build.sh: $m doesn't compile" >&2; exit 1; }

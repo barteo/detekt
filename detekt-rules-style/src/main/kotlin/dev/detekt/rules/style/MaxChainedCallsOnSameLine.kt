@@ -9,9 +9,9 @@ import dev.detekt.api.Rule
 import dev.detekt.api.config
 import org.jetbrains.kotlin.analysis.api.KaImplementationDetail
 import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.analysis.api.impl.base.references.KaBaseSimpleNameReference
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
+import org.jetbrains.kotlin.idea.references.KtSimpleNameReference
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -85,7 +85,7 @@ class MaxChainedCallsOnSameLine(config: Config) :
         return analyze(selectorOrThis) {
             @OptIn(KaImplementationDetail::class)
             @Suppress("DEPRECATION")
-            val symbol = (selectorOrThis.reference as? KaBaseSimpleNameReference)?.resolveToSymbol()
+            val symbol = (selectorOrThis.reference as? KtSimpleNameReference)?.resolveToSymbol()
             symbol is KaPackageSymbol || symbol is KaClassSymbol
         }
     }
