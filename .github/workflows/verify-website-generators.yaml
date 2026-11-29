@@ -21,9 +21,6 @@ permissions:
 
 jobs:
   verify-generators-parity:
-    # kc-analysis-api builds against kc's Analysis API, which isn't a Gradle
-    # dependency (kc/README.md): it's checked by kc.yaml instead.
-    if: github.head_ref != 'kc-analysis-api'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo

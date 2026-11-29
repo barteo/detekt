@@ -16,9 +16,6 @@ permissions:
 
 jobs:
   build-health:
-    # kc-analysis-api builds against kc's Analysis API, which isn't a Gradle
-    # dependency (kc/README.md): it's checked by kc.yaml instead.
-    if: github.head_ref != 'kc-analysis-api'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
@@ -40,9 +37,6 @@ jobs:
         run: ./gradlew buildHealth :detekt-gradle-plugin:buildHealth
 
   gradle:
-    # kc-analysis-api builds against kc's Analysis API, which isn't a Gradle
-    # dependency (kc/README.md): it's checked by kc.yaml instead.
-    if: github.head_ref != 'kc-analysis-api'
     strategy:
       fail-fast: false
       matrix:
@@ -107,9 +101,6 @@ jobs:
         run: ./gradlew verifyGeneratorOutput
 
   compile-test-snippets:
-    # kc-analysis-api builds against kc's Analysis API, which isn't a Gradle
-    # dependency (kc/README.md): it's checked by kc.yaml instead.
-    if: github.head_ref != 'kc-analysis-api'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
@@ -131,9 +122,6 @@ jobs:
         run: ./gradlew test -Pcompile-test-snippets=true
 
   warnings-as-errors:
-    # kc-analysis-api builds against kc's Analysis API, which isn't a Gradle
-    # dependency (kc/README.md): it's checked by kc.yaml instead.
-    if: github.head_ref != 'kc-analysis-api'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
