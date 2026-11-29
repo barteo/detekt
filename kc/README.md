@@ -6,8 +6,7 @@ the changes, detekt-cli analyzes on
 [kc](https://github.com/barteo/kotlin-compiler-go)'s Analysis API session
 (`jvm/kc-aa`'s `KcStandalone`) instead of the Analysis API's standalone one.
 kc answers the session from its own analysis of the sources, in Go, some 5–6×
-faster than stock detekt with `--parallel`. kc's
-[`docs/detekt.md`](https://github.com/barteo/kotlin-compiler-go/blob/main/docs/detekt.md)
+faster than stock detekt with `--parallel`. [`detekt.md`](detekt.md)
 describes how kc answers it, the timings and the differences in findings.
 
 ```bash
@@ -38,7 +37,14 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
 ## Running
 
 - **`run.sh`** takes detekt-cli's arguments. Compiler options, such as
-  `-opt-in`, go last.
+  `-opt-in`, go last. `KC_DETEKT_OUT` names the build it runs, as for
+  `build.sh`. From a kc checkout, on the build kc's `jvm/detekt/build.sh`
+  made:
+
+  ```bash
+  KC_DETEKT_OUT=jvm/detekt/build jvm/detekt/build/detekt/kc/run.sh -i src --analysis-mode full -cp ... --jdk-home ...
+  ```
+
 - It runs detekt with `--parallel`, a class-data sharing archive and the
   parallel collector. The run is CPU-bound on all cores, where G1's barriers
   and concurrent work cost more than the parallel collector's pauses.
@@ -79,9 +85,8 @@ STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -
   `KOTLINC` (default: `kotlinc` on `PATH`).
 
 kc checks all the fragments as one platform compilation, so it compares
-best with multiplatform stock. kc's
-[`docs/detekt.md`](https://github.com/barteo/kotlin-compiler-go/blob/main/docs/detekt.md)
-has the results and the differences that remain.
+best with multiplatform stock. [`detekt.md`](detekt.md) has the results and
+the differences that remain.
 
 ## The changes
 

@@ -4,7 +4,7 @@
 # commit each), compiled with kotlinc against kc's Analysis API (jvm/kc-aa
 # in kotlin-compiler-go) and the Analysis API 2.4.21 jar kc's jvm/aa-api
 # builds. kc answers the Analysis API session detekt's rules analyze in
-# (kotlin-compiler-go's docs/detekt.md).
+# (kc/detekt.md).
 #
 #	kc/build.sh [test]
 #
