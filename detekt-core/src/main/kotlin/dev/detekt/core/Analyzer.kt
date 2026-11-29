@@ -13,8 +13,8 @@ import dev.detekt.api.Severity
 import dev.detekt.api.internal.whichDetekt
 import dev.detekt.api.internal.whichJava
 import dev.detekt.api.internal.whichOS
+import dev.detekt.core.suppressors.SuppressionCache
 import dev.detekt.core.suppressors.buildSuppressors
-import dev.detekt.core.suppressors.isSuppressedBy
 import dev.detekt.core.util.analyzedPath
 import dev.detekt.core.util.createPathFilters
 import dev.detekt.core.util.shouldAnalyzeFile
@@ -23,6 +23,7 @@ import java.util.IdentityHashMap
 import dev.detekt.psi.absolutePath
 import dev.detekt.tooling.api.AnalysisMode
 import org.jetbrains.kotlin.config.LanguageVersionSettings
+import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -101,6 +102,9 @@ internal class Analyzer(
         }
         val paths = files.map { analyzedPath(it, settings.spec.projectSpec.basePath) }
         val results = Array(files.size) { ConcurrentLinkedQueue<RuleResult>() }
+        // Each file's suppressions are read once, by whichever of its tasks
+        // asks first, and dropped with this run.
+        val suppressions = Array(files.size) { SuppressionCache() }
         val started = Array(files.size) { AtomicBoolean() }
         val left = AtomicIntegerArray(IntArray(files.size) { parts[it] * phases.size })
         val tasks = ArrayList<Task<Unit>>()
@@ -112,7 +116,10 @@ internal class Analyzer(
                     tasks += service.task {
                         try {
                             if (started[i].compareAndSet(false, true)) processors.forEach { it.onProcess(file) }
-                            for (d in group) analyze(file, paths[i], d, languageVersionSettings)?.let(results[i]::add)
+                            for (d in group) {
+                                analyze(file, paths[i], d, suppressions[i], languageVersionSettings)
+                                    ?.let(results[i]::add)
+                            }
                             if (left.decrementAndGet(i) == 0) {
                                 processors.forEach { it.onProcessComplete(file, issuesOf(results[i])) }
                             }
@@ -134,16 +141,22 @@ internal class Analyzer(
     private class RuleResult(val index: Int, val autoCorrect: Boolean, val issues: List<Issue>)
 
     /** The issues rule [index] finds in [file], or null if it doesn't run on it. */
-    private fun analyze(file: KtFile, path: Path, index: Int, languageVersionSettings: LanguageVersionSettings): RuleResult? {
+    private fun analyze(
+        file: KtFile,
+        path: Path,
+        index: Int,
+        suppressions: SuppressionCache,
+        languageVersionSettings: LanguageVersionSettings,
+    ): RuleResult? {
         val ruleDescriptor = rules[index]
         val basePath = settings.spec.projectSpec.basePath
         if (ruleDescriptor.config.parent?.let { shouldAnalyzeFile(filters(it), path) } == false) return null
         if (!shouldAnalyzeFile(filters(ruleDescriptor.config), path)) return null
         val ruleInstance = ruleDescriptor.ruleInstance
         val rule = ruleDescriptor.ruleProvider(ruleDescriptor.config)
-        if (file.isSuppressedBy(ruleInstance.id, rule.aliases, ruleInstance.ruleSetId)) return null
+        if (suppressions.isSuppressed(file, ruleInstance, rule)) return null
         val issues = rule.visitFile(file, languageVersionSettings)
-            .filterNot { it.entity.ktElement.isSuppressedBy(ruleInstance.id, rule.aliases, ruleInstance.ruleSetId) }
+            .filterNot { suppressions.isSuppressed(it.entity.ktElement, ruleInstance, rule) }
             .filterSuppressedFindings(rule, analysisMode)
             .map { it.toIssue(ruleInstance, ruleInstance.severity, basePath) }
         return RuleResult(index, rule.autoCorrect, issues)
@@ -164,6 +177,9 @@ internal class Analyzer(
 
     private fun analyze(file: KtFile, languageVersionSettings: LanguageVersionSettings): List<Issue> {
         val path = analyzedPath(file, settings.spec.projectSpec.basePath)
+        // This file's suppressions, read once for all its rules and dropped
+        // when it is done.
+        val suppressions = SuppressionCache()
         val (correctableRules, otherRules) = rules.asSequence()
             .filter { ruleDescriptor ->
                 ruleDescriptor.config.parent?.let { shouldAnalyzeFile(filters(it), path) } != false
@@ -175,14 +191,17 @@ internal class Analyzer(
                 ruleDescriptor.ruleInstance to ruleDescriptor.ruleProvider(ruleDescriptor.config)
             }
             .filterNot { (ruleInstance, rule) ->
-                file.isSuppressedBy(ruleInstance.id, rule.aliases, ruleInstance.ruleSetId)
+                suppressions.isSuppressed(file, ruleInstance, rule)
             }
             .partition { (_, rule) -> rule.autoCorrect }
 
         return (correctableRules + otherRules).flatMap { (ruleInstance, rule) ->
-            rule.visitFile(file, languageVersionSettings)
+            val findings = rule.visitFile(file, languageVersionSettings)
+            // Autocorrect may have changed the annotations.
+            if (settings.spec.rulesSpec.autoCorrect && rule.autoCorrect) suppressions.clear()
+            findings
                 .filterNot {
-                    it.entity.ktElement.isSuppressedBy(ruleInstance.id, rule.aliases, ruleInstance.ruleSetId)
+                    suppressions.isSuppressed(it.entity.ktElement, ruleInstance, rule)
                 }
                 .filterSuppressedFindings(rule, analysisMode)
                 .map { it.toIssue(ruleInstance, ruleInstance.severity, settings.spec.projectSpec.basePath) }
@@ -226,3 +245,6 @@ private fun Location.toIssue(basePath: Path): Issue.Location =
     Issue.Location(source, endSource, text, basePath.relativize(path))
 
 private val Rule.aliases: Set<String> get() = config.valueOrDefault(Config.ALIASES_KEY, emptyList<String>()).toSet()
+
+private fun SuppressionCache.isSuppressed(element: KtElement, ruleInstance: RuleInstance, rule: Rule): Boolean =
+    isSuppressed(element, ruleInstance.id, rule.aliases, ruleInstance.ruleSetId)
