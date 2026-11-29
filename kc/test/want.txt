@@ -17,12 +17,11 @@ fixture/Calls.kt:50:22 ForbiddenMethodCall
 fixture/Calls.kt:50:5 ImplicitUnitReturnType
 fixture/Calls.kt:53:12 ExitOutsideMain
 fixture/Calls.kt:56:7 UseDataClass
-fixture/Calls.kt:58:36 NullableBooleanCheck
 fixture/Calls.kt:58:36 ReplaceSafeCallChainWithRun
 fixture/Calls.kt:5:30 UnnecessarySafeCall
-fixture/Calls.kt:60:42 NullableBooleanCheck
 fixture/Calls.kt:64:13 CanBeNonNullable
 fixture/Calls.kt:68:1 UnusedPrivateClass
+fixture/Calls.kt:70:15 OneTopLevelClassOrObjectPerFile
 fixture/Calls.kt:72:62 NullableToStringCall
 fixture/Calls.kt:75:38 ExplicitCollectionElementAccessMethod
 fixture/Calls.kt:75:9 FunctionNameMinLength
@@ -51,5 +50,6 @@ fixture/Whens.kt:47:9 FunctionOnlyReturningConstant
 fixture/Whens.kt:52:9 ForbiddenMethodCall
 fixture/Whens.kt:53:14 SwallowedException
 fixture/Whens.kt:54:9 TooGenericExceptionThrown
+fixture/Whens.kt:7:18 OneTopLevelClassOrObjectPerFile
 fixture/Whens.kt:8:7 UseDataClass
 fixture/Whens.kt:9:7 UseDataClass
