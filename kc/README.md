@@ -54,19 +54,34 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
   is what stock detekt-cli finds there. `DETEKT_UPDATE=1` rewrites it. The
   `detekt on kc` workflow runs it against `KC_COMMIT`, and kc's CI runs it
   against each of kc's pull requests.
-- **`bench/vs-stock.sh`** times stock detekt-cli with `--parallel` against
-  `run.sh`, round robin, and compares their findings:
 
-  ```bash
-  STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- -i src --analysis-mode full --all-rules -cp ... --jdk-home ...
-  ```
+## Comparing with stock
 
-  With `STOCK_FRAGMENTS=common=DIR;jvm=DIR:common`, stock gets a source
-  module per fragment, each depending on the fragments it refines, as
-  Gradle's multiplatform compilations do. That's `bench/stock-mpp`, stock's
-  `EnvironmentAware.kt` patched, compiled by `KOTLINC` (default: `kotlinc`
-  on `PATH`). Plain detekt-cli puts all the roots in one module, where an
-  `expect` declaration and its `actual` one clash.
+**`bench/vs-stock.sh`** times stock detekt-cli with `--parallel` against
+`run.sh`, round robin, and compares their findings, one
+`file:line:column rule` each:
+
+```bash
+STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- -i src --analysis-mode full --all-rules -cp ... --jdk-home ...
+```
+
+- **Plain stock** is detekt-cli as released. It analyzes all the source
+  roots as one module. There, an `expect` declaration and its `actual` one
+  are redeclarations of each other: much of the bodies of `actual` classes
+  doesn't resolve, and calls of an `expect` function with an `actual` one
+  are ambiguous. So on kotlinx-coroutines-core stock reports
+  `DefaultExecutor`'s private constants, which are used, as unused, and
+  misses findings in the code it leaves unresolved.
+- **Multiplatform stock**, with `STOCK_FRAGMENTS=common=DIR;jvm=DIR:common`,
+  gets a source module per fragment, each depending on the fragments it
+  refines, as Gradle's multiplatform compilations do. That's
+  `bench/stock-mpp`, stock's `EnvironmentAware.kt` patched, compiled by
+  `KOTLINC` (default: `kotlinc` on `PATH`).
+
+kc checks all the fragments as one platform compilation, so it compares
+best with multiplatform stock. kc's
+[`docs/detekt.md`](https://github.com/barteo/kotlin-compiler-go/blob/main/docs/detekt.md)
+has the results and the differences that remain.
 
 ## The changes
 
@@ -80,7 +95,7 @@ why it's needed.
   takes the session's `KtFile`s.
 - `0002` makes the rules that read a compiler warning match it by factory
   name, such as `UNNECESSARY_SAFE_CALL`, not by FIR's `KaFirDiagnostic`
-  classes.
+  classes, so that they read kc's `directDiagnostics`.
 - `0003` follows `JavaClassFinderImpl`'s constructor in kotlin-compiler 2.4.21.
 - `0004` lets the rules that need no types run while kc analyzes, with
   `-Dkc.overlap=true`. It then skips `ValidateClasspath`, whose diagnostics
