@@ -23,6 +23,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.intellij.lang.annotations.Language
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.psiUtil.elementsInRange
 import org.jetbrains.kotlin.psi.psiUtil.getNonStrictParentOfType
 import org.junit.jupiter.api.Nested
@@ -407,6 +409,55 @@ class AnalyzerSpec {
             }
             assertThat(findings).isEmpty()
         }
+    }
+
+    @Nested
+    inner class `suppressions with autocorrect` {
+
+        @Test
+        fun `a suppression that a correctable rule adds is seen by the rules after it`() {
+            val code = """
+                fun foo() = Unit
+            """.trimIndent()
+            val correctable = """
+                custom:
+                  autoCorrect: true
+                  ReportFunctions:
+                    active: true
+                    autoCorrect: true
+                  AddSuppression:
+                    active: true
+                    autoCorrect: true
+            """.trimIndent()
+
+            val findings = createProcessingSettings { rules { autoCorrect = true } }.use { settings ->
+                Analyzer(
+                    settings,
+                    // Reads foo's suppressions before AddSuppression adds one.
+                    createRuleDescriptor(::ReportFunctions, correctable.toConfig("custom", "ReportFunctions")),
+                    createRuleDescriptor(::AddSuppression, correctable.toConfig("custom", "AddSuppression")),
+                )
+                    .run(listOf(compileContentForTest(code)))
+            }
+            assertThat(findings.map { it.ruleInstance.id }).containsExactly("ReportFunctions")
+        }
+    }
+}
+
+private class ReportFunctions(config: Config) : Rule(config, "TestDescription") {
+    override fun visitNamedFunction(function: KtNamedFunction) {
+        report(Finding(Entity.from(function), description))
+    }
+}
+
+/** Suppresses itself on each function, and reports it. */
+private class AddSuppression(config: Config) : Rule(config, "TestDescription") {
+    override fun visitNamedFunction(function: KtNamedFunction) {
+        if (autoCorrect) {
+            val suppression = KtPsiFactory(function.project).createAnnotationEntry("@Suppress(\"${ruleName.value}\")")
+            function.addAnnotationEntry(suppression)
+        }
+        report(Finding(Entity.from(function), description))
     }
 }
 
