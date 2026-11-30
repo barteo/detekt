@@ -21,7 +21,8 @@ internal fun shouldAnalyzeFile(filters: PathFilters?, relativePath: Path): Boole
     filters == null || !filters.isIgnored(relativePath)
 
 /** The path of [ktFile] that a config's path filters match. */
-internal fun analyzedPath(ktFile: KtFile, basePath: Path): Path = Path(".", ktFile.absolutePath().relativeTo(basePath).toString())
+internal fun analyzedPath(ktFile: KtFile, basePath: Path): Path =
+    Path(".", ktFile.absolutePath().relativeTo(basePath).toString())
 
 internal fun Config.createPathFilters(): PathFilters? {
     val includes = valueOrDefault(Config.INCLUDES_KEY, emptyList<String>())

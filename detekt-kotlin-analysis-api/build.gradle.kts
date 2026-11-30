@@ -15,7 +15,9 @@ plugins {
  * `-Pkc.natives=linux-x86_64,macos-aarch64,...`, by default the host's.
  */
 val kcNatives: List<String> = providers.gradleProperty("kc.natives").orNull
-    ?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)
+    ?.split(',')
+    ?.map(String::trim)
+    ?.filter(String::isNotEmpty)
     ?: listOf(hostPlatform())
 
 fun hostPlatform(): String {

@@ -45,17 +45,12 @@ private fun KtElement.isSuppressedBy(
 ): Boolean {
     if (isForbiddenSuppressById(id)) return false
 
-    var element: KtElement? = this
-    while (element != null) {
-        if (element is KtAnnotated) {
-            for (s in suppressions(element)) {
-                if (s == id || s in allSuppressions || s in aliases) return true
-                if (ruleSetId != null && s.isSuppressionOf(ruleSetId, id)) return true
-            }
+    return generateSequence(this) { it.getStrictParentOfType<KtAnnotated>() }
+        .filterIsInstance<KtAnnotated>()
+        .flatMap(suppressions)
+        .any { s ->
+            s == id || s in allSuppressions || s in aliases || (ruleSetId != null && s.isSuppressionOf(ruleSetId, id))
         }
-        element = element.getStrictParentOfType<KtAnnotated>()
-    }
-    return false
 }
 
 private fun String.isSuppressionOf(ruleSetId: RuleSetId, id: String): Boolean =

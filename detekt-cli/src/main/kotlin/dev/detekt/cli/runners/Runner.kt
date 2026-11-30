@@ -2,6 +2,7 @@ package dev.detekt.cli.runners
 
 import dev.detekt.cli.CliArgs
 import dev.detekt.cli.createSpec
+import dev.detekt.tooling.api.AnalysisMode
 import dev.detekt.tooling.api.AnalysisResult
 import dev.detekt.tooling.api.Detekt
 import dev.detekt.tooling.api.DetektProvider
@@ -9,7 +10,6 @@ import dev.detekt.tooling.api.InvalidConfig
 import dev.detekt.tooling.api.IssuesFound
 import dev.detekt.tooling.api.UnexpectedError
 import dev.detekt.tooling.api.spec.ProcessingSpec
-import dev.detekt.tooling.api.AnalysisMode
 import dev.detekt.tooling.internal.NotApiButProbablyUsedByUsers
 import io.github.barteo.kc.aa.KcModuleConfig
 import io.github.barteo.kc.aa.KcStandalone

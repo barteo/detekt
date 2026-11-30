@@ -44,7 +44,10 @@ internal object KtTestCompiler {
 
 /** An IntelliJ project for PSI: that of a kc session without sources, which lasts as long as the JVM. */
 private fun createProject(): Project {
-    val session = KcStandalone.open(Disposer.newDisposable(), KcModuleConfig(moduleName = "test", sourceRoots = emptyList()))
+    val session = KcStandalone.open(
+        Disposer.newDisposable(),
+        KcModuleConfig(moduleName = "test", sourceRoots = emptyList())
+    )
     // Required for autocorrect support
     session.registerProjectService(TreeAspect::class.java)
     session.registerProjectService(PomModel::class.java, DetektPomModel(session.project))

@@ -7,9 +7,9 @@ import dev.detekt.generator.collection.DetektCollector
 import io.github.barteo.kc.aa.KcModuleConfig
 import io.github.barteo.kc.aa.KcStandalone
 import org.jetbrains.kotlin.psi.KtFile
-import kotlin.io.path.extension
 import java.io.PrintStream
 import java.nio.file.Path
+import kotlin.io.path.extension
 import kotlin.time.measureTime
 
 class Generator(
@@ -27,7 +27,10 @@ class Generator(
             // session without sources, which checks nothing.
             val disposable = Disposer.newDisposable()
             try {
-                val session = KcStandalone.open(disposable, KcModuleConfig(moduleName = "source", sourceRoots = emptyList()))
+                val session = KcStandalone.open(
+                    disposable,
+                    KcModuleConfig(moduleName = "source", sourceRoots = emptyList())
+                )
                 val psiManager = PsiManager.getInstance(session.project)
                 val fileManager = VirtualFileManager.getInstance()
                 inputPaths.asSequence()
