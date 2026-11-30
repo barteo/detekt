@@ -64,6 +64,6 @@ open class DetektVisitor : KtTreeVisitorVoid() {
             }
         }
 
-        fun visitsLeaves(type: Class<*>): Boolean = cache.get(type)
+        fun visitsLeaves(type: Class<*>): Boolean = cache[type]
     }
 }
