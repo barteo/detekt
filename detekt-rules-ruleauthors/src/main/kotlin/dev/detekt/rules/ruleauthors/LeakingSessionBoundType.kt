@@ -8,11 +8,11 @@ import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.analysis.api.components.allSupertypes
 import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaType
+import org.jetbrains.kotlin.analysis.api.types.allSupertypes
 import org.jetbrains.kotlin.name.CallableId
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
@@ -72,9 +72,8 @@ class LeakingSessionBoundType(config: Config = Config.empty) :
         }
     }
 
-    // kc answers the deprecated allSupertypes, not the 'types' endpoint's (KaSession.allSupertypes(KaType, Boolean)).
     @OptIn(KaContextParameterApi::class)
-    @Suppress("ReturnCount", "DEPRECATION")
+    @Suppress("ReturnCount")
     context(_: KaSession)
     private fun KaType.usesBannedType(): Boolean {
         val classType = this as? KaClassType ?: return false
