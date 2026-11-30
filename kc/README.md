@@ -58,8 +58,9 @@ detekt's Gradle build depends on kc's published artifacts
 
 ### The tests on kc
 
-`./gradlew test` on kc (PR 242 merged with kc's main, plus the fix of
-`KcEnvironment` below): 7,807 tests, 163 fail, all but one in the rule
+`./gradlew test` on kc (kc's main at #250 with #242, and the change of
+#252, which gives the IntelliJ environment only directories and Java files
+as Java source roots; barteo/kotlin-compiler-go): 7,807 tests, 163 fail, all but one in the rule
 sets. Run with `-Dkc.strict=true` (through `JAVA_TOOL_OPTIONS`), a member kc
 doesn't answer throws, which names it:
 
@@ -83,10 +84,6 @@ which kc doesn't check.
 
 What kc needs besides:
 
-- **Java source roots.** `KcEnvironment` gives the environment every source
-  root as a Java one, Kotlin files too, which IntelliJ's Java classpath
-  asserts against: with `-ea`, as in the tests, opening the session fails.
-  Java roots should be directories and `.java` files.
 - **PSI mutation.** Kotlin PSI 2.4.21's own mutations (`addAnnotationEntry`,
   `delete` and others) throw without a `KtPsiMutationService`, which nothing
   in kotlin-compiler 2.4.21 implements (Kotlin's main falls back to plain
