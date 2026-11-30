@@ -66,3 +66,5 @@ runs:
         # that exists.
         GRADLE_USER_HOME="$RUNNER_TEMP/kc-gradle" ./gradlew --no-daemon -q -p build/kc/jvm/publish publishToMavenLocal
         find ~/.m2/repository/io/github/barteo/kc -type f -name '*.jar' | sort
+        # Nothing of kc's stays in the workspace, which detekt-cli's runWithArgsFile analyzes whole.
+        rm -rf build/kc
