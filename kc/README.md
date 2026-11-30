@@ -56,6 +56,43 @@ detekt's Gradle build depends on kc's published artifacts
   them there (`KC_VERSION=<version>` for the version `libs.versions.toml`
   names).
 
+### The tests on kc
+
+`./gradlew test` on kc (PR 242 merged with kc's main, plus the fix of
+`KcEnvironment` below): 7,807 tests, 163 fail, all but one in the rule
+sets. Run with `-Dkc.strict=true` (through `JAVA_TOOL_OPTIONS`), a member kc
+doesn't answer throws, which names it:
+
+| Unanswered member | Failing tests |
+| --- | --- |
+| `defaultType` of a type alias symbol | 14 (SuspendFunSwallowedCancellation, InstanceOfCheckForException) |
+| `getApplicableAnnotationTargets(KaClassSymbol)` | 8 (CollapseAnnotationUseSiteTargets) |
+| library `KaKotlinPropertySymbol.isVal` | 7 (ForbiddenMethodCall) |
+| library `KaValueParameterSymbol.hasDefaultValue` | 5 (ExplicitCollectionElementAccessMethod) |
+| `resolveCall(KtPropertyDelegate)` | 4 (CanBeNonNullable) |
+| `expectedType` | 2 (SuspendFunSwallowedCancellation) |
+| `computeMissingCases(KtWhenExpression)` | 1 (OptionalUnit) |
+
+The other 121 get an answer that differs from stock's, most in
+IgnoredJavaDefaultMethod (16), UnnecessaryCompanionObjectAccess (10),
+UnnecessaryInnerClass (8), NullCheckOnMutableProperty (8),
+UnnecessaryFullyQualifiedName, LeakingSessionBoundType, UnnecessaryApply and
+MapGetWithNotNullAssertionOperator (6 each). Outside the rule sets,
+`KotlinAnalysisApiEngineTest` expects an error under explicit API mode,
+which kc doesn't check.
+
+What kc needs besides:
+
+- **Java source roots.** `KcEnvironment` gives the environment every source
+  root as a Java one, Kotlin files too, which IntelliJ's Java classpath
+  asserts against: with `-ea`, as in the tests, opening the session fails.
+  Java roots should be directories and `.java` files.
+- **PSI mutation.** Kotlin PSI 2.4.21's own mutations (`addAnnotationEntry`,
+  `delete` and others) throw without a `KtPsiMutationService`, which nothing
+  in kotlin-compiler 2.4.21 implements (Kotlin's main falls back to plain
+  PSI changes). detekt's rules don't use them, but a custom rule that
+  corrects code with them fails on kc.
+
 ## Running
 
 - **`run.sh`** takes detekt-cli's arguments. Compiler options, such as
