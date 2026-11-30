@@ -72,6 +72,10 @@ private fun prestartKc(spec: ProcessingSpec) {
             libraries = spec.compilerSpec.classpath.map { it.toFile() },
             friends = friends,
             jdkHome = spec.compilerSpec.jdkHome?.toFile(),
+            // The session's, from the same -jvm-target: kc checks calls of
+            // inline functions against it, and takes this check over only
+            // if it is the same.
+            jvmTarget = spec.compilerSpec.jvmTarget,
             optIns = optIns,
         ),
     )
