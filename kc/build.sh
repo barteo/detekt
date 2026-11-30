@@ -28,7 +28,7 @@
 set -euo pipefail
 
 KC_REPO=https://github.com/barteo/kotlin-compiler-go.git
-KC_COMMIT=2bd8b9360231faf53d1723706f4c1ac98cc8a912
+KC_COMMIT=7bc26d90ea9f8308ca8240b48c661143a059f4c4
 MAVEN=${MAVEN_REPO:-https://repo1.maven.org/maven2}
 
 here=$(cd "$(dirname "$0")" && pwd)
