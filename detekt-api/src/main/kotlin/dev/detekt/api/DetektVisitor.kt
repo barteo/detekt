@@ -44,8 +44,16 @@ open class DetektVisitor : KtTreeVisitorVoid() {
             override fun computeValue(type: Class<*>): Boolean {
                 var c: Class<*>? = type
                 while (c != null && c != DetektVisitor::class.java) {
+                    // Reading a class's methods loads the classes of their signatures; one that isn't on the class
+                    // path leaves the question open, so the visitor visits the leaves.
+                    @Suppress("SwallowedException")
+                    val methods = try {
+                        c.declaredMethods
+                    } catch (_: LinkageError) {
+                        return true
+                    }
                     for ((name, param) in leafVisits) {
-                        if (c.declaredMethods.any { it.name == name && it.parameterCount == 1 && it.parameterTypes[0] == param }) {
+                        if (methods.any { it.name == name && it.parameterCount == 1 && it.parameterTypes[0] == param }) {
                             return true
                         }
                     }

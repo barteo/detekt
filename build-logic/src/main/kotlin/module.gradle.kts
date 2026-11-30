@@ -62,6 +62,13 @@ kotlin {
 
         jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
         freeCompilerArgs.add("-Xreturn-value-checker=check")
+        // kotlin-compiler 2.4.21, kc's Analysis API's, put the message collector key and the K1 API that the psi
+        // utilities still use behind opt-ins, and marks some of the PSI (KtResolvable) experimental.
+        optIn.addAll(
+            "org.jetbrains.kotlin.config.MessageCollectorAccess",
+            "org.jetbrains.kotlin.K1Deprecation",
+            "org.jetbrains.kotlin.psi.KtExperimentalApi",
+        )
 
         if (project.name != "detekt-gradle-plugin") {
             // Only enable progressive mode in non-DGP modules. DGP doesn't compile with latest language version so

@@ -34,6 +34,28 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
   `jvm/detekt/build.sh` uses it to build this branch at a pinned commit into
   its own tree, for its CI.
 
+## Gradle build
+
+detekt's Gradle build depends on kc's published artifacts
+(kotlin-compiler-go's `jvm/publish`) instead of JetBrains' Analysis API:
+
+- `detekt-kotlin-analysis-api` is `io.github.barteo.kc:kc-aa` (version `kc`
+  in `gradle/libs.versions.toml`), which brings `kc-aa-api`, the Analysis API
+  2.4.21, and `kotlin-compiler` 2.4.21. It brings libkc's natives jar for the
+  host at runtime; `-Pkc.natives=linux-x86_64,macos-aarch64,...` names other
+  platforms. `detekt-kotlin-analysis-api-standalone` is gone, and so is the
+  JetBrains repository.
+- The tests analyze on kc too: `KotlinAnalysisApiEngine` (detekt-test-utils)
+  writes each snippet to a directory of its own and opens a `KcStandalone`
+  session over it. `KtTestCompiler` and the documentation generator need only
+  PSI; they take their project from a session without sources.
+- Kotlin is 2.4.21 throughout, and `module.gradle.kts` passes the opt-ins
+  `build.sh` passes.
+- Until kc is released, Gradle finds its artifacts in `~/.m2`, as kc's
+  `jvm/kc-aa/package.sh` and `gradle -p jvm/publish publishToMavenLocal` put
+  them there (`KC_VERSION=<version>` for the version `libs.versions.toml`
+  names).
+
 ## Running
 
 - **`run.sh`** takes detekt-cli's arguments. Compiler options, such as

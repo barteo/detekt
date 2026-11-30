@@ -12,7 +12,6 @@ include("detekt-core")
 include("detekt-generator")
 includeBuild("detekt-gradle-plugin")
 include("detekt-kotlin-analysis-api")
-include("detekt-kotlin-analysis-api-standalone")
 include("detekt-metrics")
 include("detekt-parser")
 include("detekt-psi-utils")
@@ -89,15 +88,6 @@ dependencyResolutionManagement {
     repositories {
         exclusiveContent {
             forRepository {
-                // Remove when this is closed: https://youtrack.jetbrains.com/issue/KT-56203/AA-Publish-analysis-api-standalone-and-dependencies-to-Maven-Central
-                maven("https://redirector.kotlinlang.org/maven/intellij-dependencies")
-            }
-            filter {
-                includeModuleByRegex("org.jetbrains.kotlin", ".*-for-ide")
-            }
-        }
-        exclusiveContent {
-            forRepository {
                 google()
             }
             filter {
@@ -105,5 +95,12 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // kc's artifacts as `gradle -p jvm/publish publishToMavenLocal` in kotlin-compiler-go publishes them, for a
+        // kc that isn't released yet
+        mavenLocal {
+            content {
+                includeGroup("io.github.barteo.kc")
+            }
+        }
     }
 }
