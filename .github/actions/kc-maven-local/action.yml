@@ -1,0 +1,60 @@
+name: kc in Maven Local
+description: >
+  Builds kc's Maven artifacts (io.github.barteo.kc:kc-aa, kc-aa-api and libkc's natives jar for the runner's platform)
+  at the kotlin-compiler-go commit kc/build.sh pins (KC_COMMIT), with the version gradle/libs.versions.toml names (kc),
+  and publishes them to ~/.m2, where settings.gradle.kts finds them. For a kc that isn't on Maven Central yet: remove
+  this action, its uses and settings.gradle.kts's mavenLocal once it is.
+
+  It sets up Java 21 to build kc, so a job runs it before its own Setup Java.
+
+runs:
+  using: composite
+  steps:
+    - name: Read kc's commit and version
+      id: kc
+      shell: bash
+      run: |
+        echo "commit=$(sed -n 's/^KC_COMMIT=//p' kc/build.sh)" >> "$GITHUB_OUTPUT"
+        echo "version=$(sed -n 's/^kc = "\(.*\)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache kc's artifacts
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.m2/repository/io/github/barteo/kc
+        key: kc-m2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kc.outputs.commit }}-${{ steps.kc.outputs.version }}
+
+    - name: Check out kc
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        repository: barteo/kotlin-compiler-go
+        ref: ${{ steps.kc.outputs.commit }}
+        path: build/kc
+
+    - name: Setup Go
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: build/kc/go.mod
+        cache-dependency-path: build/kc/go.mod
+
+    - name: Setup Java 21 for kc
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        java-version: 21
+        distribution: 'temurin'
+        verify-signature: true
+
+    - name: Build kc and publish it to Maven Local
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        KC_VERSION: ${{ steps.kc.outputs.version }}
+      run: |
+        build/kc/jvm/kc-aa/package.sh
+        # A Gradle home of its own: setup-gradle, which the job runs next, doesn't restore its cache into one
+        # that exists.
+        GRADLE_USER_HOME="$RUNNER_TEMP/kc-gradle" ./gradlew --no-daemon -q -p build/kc/jvm/publish publishToMavenLocal
+        find ~/.m2/repository/io/github/barteo/kc -type f -name '*.jar' | sort

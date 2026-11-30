@@ -21,6 +21,9 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: kc in Maven Local
+        uses: ./.github/actions/kc-maven-local
+
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -42,15 +45,18 @@ jobs:
       matrix:
         os: [ ubuntu-latest ]
         jdk: [ 17, 21, 25 ]
+        # No windows-latest while kc's artifacts are built here (.github/actions/kc-maven-local): kc builds its jars
+        # on Linux and macOS only.
         include:
-          - os: windows-latest
-            jdk: 25
           - os: macos-latest
             jdk: 25
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: kc in Maven Local
+        uses: ./.github/actions/kc-maven-local
 
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -85,6 +91,9 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: kc in Maven Local
+        uses: ./.github/actions/kc-maven-local
+
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -106,6 +115,9 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: kc in Maven Local
+        uses: ./.github/actions/kc-maven-local
+
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -126,6 +138,9 @@ jobs:
     steps:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: kc in Maven Local
+        uses: ./.github/actions/kc-maven-local
 
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
