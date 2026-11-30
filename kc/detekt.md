@@ -10,40 +10,81 @@ FIR. kc answers detekt's questions from its
 
 ## Results
 
-detekt-cli 2.0.0-alpha.6 was run with `--analysis-mode full --all-rules` on a
-4-core machine. Stock is the released `detekt-cli-2.0.0-alpha.6-all.jar` with
-`--parallel`. "On kc" is `run.sh`, which runs the rules with `--parallel`.
+Both were run with `--analysis-mode full --all-rules` on a 4-core machine with
+15 GB of memory and JDK 21. Stock is the released
+`detekt-cli-2.0.0-alpha.6-all.jar` with `--parallel`. "On kc" is `run.sh`,
+which runs the rules with `--parallel`, built from this branch: detekt's
+`main` as of 2026-11-29, newer than alpha.6, on kc at `KC_COMMIT` (0dd3a4d).
 Both used the same inputs, class path and `-opt-in`s.
 
-| Target | Files | Stock, `--parallel` | On kc | Speedup | Findings that match stock | Multiplatform stock |
-|:---|---:|---:|---:|---:|---:|---:|
-| kotlinpoet 2.4.0 (`commonMain`, `jvmMain`) | 39 | 22.2 s | 3.7 s | 5.9× | 1597 of 1597 (100%) | 1601 of 1601 (100%) |
-| kotlinx-coroutines-core 1.11.0 (`common`, `concurrent`, `jvm`) | 169 | 35.8 s | 6.4 s | 5.6× | 2748 of 2778 (98.9%) | 2760 of 2763 (99.9%) |
+| Target | Files | Stock, `--parallel` | On kc | Speedup | Peak memory, stock | Peak memory, on kc | Findings that match stock | Multiplatform stock |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| kotlinpoet 2.4.0 (`commonMain`, `jvmMain`) | 39 | 18.8 s | 3.8 s | 4.9× | 605 MB | 537 MB | 1593 of 1597 (99.7%) | 1597 of 1601 (99.8%) |
+| kotlinx-coroutines-core 1.11.0 (`common`, `concurrent`, `jvm`) | 169 | 29.2 s | 6.9 s | 4.3× | 829 MB | 865 MB | 2744 of 2778 (98.8%) | 2756 of 2763 (99.7%) |
 
 - Each time is the median of 5 runs, stock's and kc's round robin
   ([`bench/vs-stock.sh`](bench/vs-stock.sh)), after a first run of each that
-  writes kc's class-data sharing archive.
+  writes kc's class-data sharing archive. Stock's runs took 18.2 to 19.5 s and
+  28.9 to 29.8 s, kc's 3.7 to 3.9 s and 6.5 to 7.0 s. Multiplatform stock took
+  19.0 s and 30.9 s.
+- Peak memory is the median of the runs' largest resident set of the JVM
+  process. Both JVMs have the default heap limit. kc's includes the Go
+  runtime's heap, which libkc allocates in the same process. Multiplatform
+  stock's was 631 MB and 815 MB.
 - kc's findings are the same in every run, and the same serially and with
   `--parallel`. Stock's are the same in every run too.
-- The ratio depends on the machine's load. On the same cloud machine under
-  less load, stock took 16.1 s and 24.8 s, and kc 2.7 s and 4.7 s (6.0× and
-  5.2×); under more, 32.9 s and 53.5 s, and 5.8 s and 10.5 s (5.7× and 5.1×).
 
-A finding matches when its file, line, column and rule are the same.
+A finding matches when its file, line, column and rule are the same. kc
+reports more findings than stock, 1608 and 2854, mostly because it runs a
+newer detekt: 10 of its rules aren't in alpha.6, and others have changed.
 
 Plain stock analyzes all the source roots as one module, where an `expect`
 declaration and its `actual` one clash. "Multiplatform stock" has a source
 module per fragment, as Gradle's multiplatform compilations do
-([README.md](README.md#comparing-with-stock)). Against multiplatform stock:
-- On kotlinpoet, the findings are the same.
-- On kotlinx-coroutines-core, kc reports no finding that it doesn't, and
-  lacks 3 of its findings, for the reasons under [Differences](#differences):
-  2 `UnnamedParameterUse` in common code, and an `UnreachableCode` that
-  kotlinc doesn't report.
+([README.md](README.md#comparing-with-stock)).
 
-Against plain stock, kc has 4 findings more on kotlinpoet, all in `actual`
-classes. On kotlinx-coroutines-core, it lacks 30 of stock's and has 12 that
-stock lacks.
+Against multiplatform stock, on kotlinpoet, every difference is a change in
+detekt since alpha.6:
+- kc has 11 findings more. 7 are of rules that alpha.6 doesn't have: 5
+  `OneTopLevelClassOrObjectPerFile`, an `UnnecessaryCompanionObjectAccess` and
+  an `EqualsWithHashCodeUseSameFields`. 4 are `OutdatedDocumentation` findings
+  that stock reports once at the same place: the rule now reports each
+  outdated tag on its own
+  ([detekt#9229](https://github.com/detekt/detekt/pull/9229)).
+- kc lacks 4: 3 `NullableBooleanCheck` outside conditions, which the rule no
+  longer reports by default
+  ([detekt#9724](https://github.com/detekt/detekt/pull/9724)), and an
+  `ImplicitDefaultLocale` on a `%s` format
+  ([detekt#9442](https://github.com/detekt/detekt/pull/9442)).
+
+On kotlinx-coroutines-core, kc has 98 findings more and lacks 7:
+- 71 are of rules that alpha.6 doesn't have: 60
+  `OneTopLevelClassOrObjectPerFile`, 8 `MissingStackTraceRecoverable`, 2
+  `UnnecessaryChainedSafeCall` and an `UnnecessarySubjectlessWhen`.
+- 17 more and 3 fewer are of rules that have changed since: 8
+  `OutdatedDocumentation`
+  ([detekt#9229](https://github.com/detekt/detekt/pull/9229)); 5
+  `RedundantVisibilityModifier` on `internal` constructors of `internal`
+  classes ([detekt#9789](https://github.com/detekt/detekt/pull/9789)); 4
+  `UnnecessaryFullyQualifiedName` where the simple name would be the
+  declaration itself, as in `actual typealias Runnable = java.lang.Runnable`
+  ([detekt#9581](https://github.com/detekt/detekt/pull/9581)); and 3
+  `NullableBooleanCheck` fewer
+  ([detekt#9724](https://github.com/detekt/detekt/pull/9724)).
+- 9 more are `SuspendFunSwallowedCancellation`. The rule has changed how it
+  resolves calls ([detekt#9739](https://github.com/detekt/detekt/pull/9739)),
+  and which of that and kc makes the difference hasn't been traced.
+- The rest are kc's. kc lacks 2 `UnnamedParameterUse` in common code and an
+  `UnreachableCode` that kotlinc doesn't report, for the reasons under
+  [Differences](#differences), and an `InstanceOfCheckForException` in
+  `Errors.kt`, not traced yet. It has an `UnusedParameter` more: in
+  `AbstractCoroutine.start`, `start(block, receiver, this)` calls the
+  parameter `start`'s `invoke`, which kc doesn't count as a use.
+
+Against plain stock, the same differences remain, and the clash adds some. On
+kotlinpoet, kc has 4 `UnnamedParameterUse` more, all in `actual` classes. On
+kotlinx-coroutines-core, it has 12 findings more and lacks 27 more: 20
+`UnusedPrivateProperty`, 5 `VarCouldBeVal` and 2 `UnreachableCode`.
 
 Most of the time kc saves is stock's `ValidateClasspath` step, where stock
 collects diagnostics on every file, which is full FIR resolution. kc reports
@@ -134,13 +175,9 @@ These are the known causes of the differences that remain:
   arguments change the member's signature, as `cache.get(key)` on an
   `object : ClassValue<Ctor>()`. A source member called that way stays the
   declaration.
-- **Unanswered members.** On kotlinpoet, `-Dkc.trace` counts only these:
-  - a library property's `isVal`
-  - a library parameter's `hasDefaultValue`
-
-  On kotlinx-coroutines-core, also `expectedType`, a typealias's
-  `defaultType`, a collection literal's reference and one class's
-  `superTypes`, 33 calls in all.
+- **Unanswered members.** On kotlinpoet, `-Dkc.trace` counts only a library
+  parameter's `hasDefaultValue`, 2 calls. On kotlinx-coroutines-core, also
+  `expectedType` and one class's `superTypes`, 4 calls in all.
 - **Subtyping.** `isSubtypeOf` uses kc's supertype lists. It compares type
   arguments only between types of the same class, by the declared variance
   of the stdlib's collections and of the sources' classes.
