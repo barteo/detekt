@@ -12,9 +12,9 @@ import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.components.allSupertypes
-import org.jetbrains.kotlin.analysis.api.components.expressionType
 import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.components.returnType
+import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.resolution.KaCallableMemberCall
 import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
@@ -138,6 +138,8 @@ class MissingUseCall(config: Config) :
         return isChildOfCloseable(symbol)
     }
 
+    // kc answers the deprecated allSupertypes, not the 'types' endpoint's (KaSession.allSupertypes(KaType, Boolean)).
+    @Suppress("DEPRECATION")
     @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun isChildOfCloseable(symbol: KaSymbol): Boolean {

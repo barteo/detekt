@@ -10,6 +10,8 @@ import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
 
+// kc answers the deprecated allSupertypes, not the 'types' endpoint's (KaSession.allSupertypes(KaType, Boolean)).
+@Suppress("DEPRECATION")
 @OptIn(KaContextParameterApi::class)
 context(_: KaSession)
 internal fun KaType.isCoroutineScope(): Boolean =
@@ -20,6 +22,8 @@ internal fun KaType.isCoroutineScope(): Boolean =
         .mapNotNull { it.symbol?.classId }
         .contains(CoroutineClassIds.CoroutineScope)
 
+// kc answers the deprecated allSupertypes, not the 'types' endpoint's (KaSession.allSupertypes(KaType, Boolean)).
+@Suppress("DEPRECATION")
 @OptIn(KaContextParameterApi::class)
 context(_: KaSession)
 internal fun KaType.isCoroutinesFlow(): Boolean =

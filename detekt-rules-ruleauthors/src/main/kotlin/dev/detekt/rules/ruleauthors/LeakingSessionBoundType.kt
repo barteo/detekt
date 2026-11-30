@@ -72,8 +72,9 @@ class LeakingSessionBoundType(config: Config = Config.empty) :
         }
     }
 
+    // kc answers the deprecated allSupertypes, not the 'types' endpoint's (KaSession.allSupertypes(KaType, Boolean)).
     @OptIn(KaContextParameterApi::class)
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "DEPRECATION")
     context(_: KaSession)
     private fun KaType.usesBannedType(): Boolean {
         val classType = this as? KaClassType ?: return false
