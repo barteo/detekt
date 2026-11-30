@@ -47,6 +47,14 @@ runs:
         distribution: 'temurin'
         verify-signature: true
 
+    # kc's jvm/ksp/build.sh calls GNU sed's `sed -i SCRIPT FILE`, which BSD sed reads as a backup suffix.
+    - name: GNU sed for kc's scripts
+      if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'macOS'
+      shell: bash
+      run: |
+        brew install gnu-sed
+        echo "$(brew --prefix)/opt/gnu-sed/libexec/gnubin" >> "$GITHUB_PATH"
+
     - name: Build kc and publish it to Maven Local
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
