@@ -74,7 +74,7 @@ jobs:
         run: ./gradlew publishToMavenLocal
 
       - name: Build detekt
-        run: ./gradlew build -x detekt
+        run: ./gradlew build -x detekt --continue
 
       - name: Build detekt-gradle-plugin
         run: ./gradlew -pdetekt-gradle-plugin build -x detekt
