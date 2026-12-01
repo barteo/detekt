@@ -3,7 +3,10 @@
 # (kc/run.sh, which adds --parallel and a class-data sharing archive, on
 # what kc/build.sh built into $KC_DETEKT_OUT), round robin, and prints each
 # one's median and minimum wall time, the speedup of the medians and
-# whether kc's findings were the same in every run.
+# whether kc's findings were the same in every run. It writes the findings
+# of each one's first run, one "file:line:column rule" per line, into
+# out-dir's stock.txt and kc.txt, and those only one of them has into
+# only-stock.txt and only-kc.txt.
 #
 #	STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- detekt arguments
 #
@@ -70,6 +73,8 @@ stat() { # name → "median min max" in seconds
 }
 findings "$out/kc.1.xml" >"$out/kc.txt"
 findings "$out/stock.1.xml" >"$out/stock.txt"
+comm -23 "$out/stock.txt" "$out/kc.txt" >"$out/only-stock.txt"
+comm -13 "$out/stock.txt" "$out/kc.txt" >"$out/only-kc.txt"
 same=yes
 for i in $(seq 1 "$runs"); do
 	findings "$out/kc.$i.xml" | cmp -s - "$out/kc.txt" || same="NO (run $i)"
