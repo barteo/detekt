@@ -14,37 +14,46 @@ Both were run with `--analysis-mode full --all-rules` on a 4-core machine with
 15 GB of memory and JDK 21. Stock is the released
 `detekt-cli-2.0.0-alpha.6-all.jar` with `--parallel`. "On kc" is `run.sh`,
 which runs the rules with `--parallel`, built from this branch: detekt's
-`main` as of 2026-11-29, newer than alpha.6, on kc at `KC_COMMIT` (0dd3a4d).
-Both used the same inputs, class path and `-opt-in`s.
+`main` as of 2026-11-29, newer than alpha.6, on kc at 1784936, `KC_COMMIT`
+with the multiplatform views ([How it works](#how-it-works)). Both used the
+same inputs, class path and `-opt-in`s.
 
-| Target | Files | Stock, `--parallel` | On kc | Speedup | Peak memory, stock | Peak memory, on kc | Findings that match stock | Multiplatform stock |
+| Target | Files | Stock, `--parallel` | On kc | Speedup | Peak memory, stock | Peak memory, on kc | Findings that match plain stock | Findings that match multiplatform stock |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| kotlinpoet 2.4.0 (`commonMain`, `jvmMain`) | 39 | 18.8 s | 3.8 s | 4.9× | 605 MB | 537 MB | 1593 of 1597 (99.7%) | 1597 of 1601 (99.8%) |
-| kotlinx-coroutines-core 1.11.0 (`common`, `concurrent`, `jvm`) | 169 | 29.2 s | 6.9 s | 4.3× | 829 MB | 865 MB | 2744 of 2778 (98.8%) | 2756 of 2763 (99.7%) |
+| kotlinpoet 2.4.0 (`commonMain`, `jvmMain`) | 39 | 16.2 s | 3.1 s | 5.3× | 649 MB | 579 MB | 1593 of 1597 (99.7%) | 1597 of 1601 (99.8%) |
+| kotlinx-coroutines-core 1.11.0 (`common`, `concurrent`, `jvm`) | 169 | 22.7 s | 5.3 s | 4.2× | 861 MB | 983 MB | 2744 of 2778 (98.8%) | 2760 of 2763 (99.9%) |
 
-- Each time is the median of 5 runs, stock's and kc's round robin
+- The times and memory are plain stock's and kc's without fragments. Each
+  time is the median of 5 runs, stock's and kc's round robin
   ([`bench/vs-stock.sh`](bench/vs-stock.sh)), after a first run of each that
-  writes kc's class-data sharing archive. Stock's runs took 18.2 to 19.5 s and
-  28.9 to 29.8 s, kc's 3.7 to 3.9 s and 6.5 to 7.0 s. Multiplatform stock took
-  19.0 s and 30.9 s.
+  writes kc's class-data sharing archive. Stock's runs took 15.0 to 17.5 s and
+  22.5 to 23.4 s, kc's 2.8 to 3.2 s and 5.0 to 5.5 s. Multiplatform stock took
+  15.5 s and 26.5 s, and kc with fragments 2.8 s and 5.3 s.
 - Peak memory is the median of the runs' largest resident set of the JVM
   process. Both JVMs have the default heap limit. kc's includes the Go
   runtime's heap, which libkc allocates in the same process. Multiplatform
-  stock's was 631 MB and 815 MB.
+  stock's was 616 MB and 849 MB, and kc's with fragments 545 MB and 956 MB.
+  On kotlinx-coroutines-core, kc's is about 100 MB more than before it
+  checked the second view of an `expect`/`actual` module ([How it
+  works](#how-it-works)), 865 MB under other load; that check is the likely
+  cause, but it hasn't been measured on its own.
 - kc's findings are the same in every run, and the same serially and with
   `--parallel`. Stock's are the same in every run too.
 
 A finding matches when its file, line, column and rule are the same. kc
-reports more findings than stock, 1608 and 2854, mostly because it runs a
-newer detekt: 10 of its rules aren't in alpha.6, and others have changed.
+reports more findings than stock, 1604 and 2838 without fragments, mostly
+because it runs a newer detekt: 10 of its rules aren't in alpha.6, and others
+have changed.
 
 Plain stock analyzes all the source roots as one module, where an `expect`
 declaration and its `actual` one clash. "Multiplatform stock" has a source
 module per fragment, as Gradle's multiplatform compilations do
-([README.md](README.md#comparing-with-stock)).
+([README.md](README.md#comparing-with-stock)). kc follows either one: without
+`-Ddetekt.fragments`, plain stock, and with the same fragments,
+multiplatform stock. The comparisons are the matching ones.
 
-Against multiplatform stock, on kotlinpoet, every difference is a change in
-detekt since alpha.6:
+On kotlinpoet, every difference is a change in detekt since alpha.6, against
+either stock:
 - kc has 11 findings more. 7 are of rules that alpha.6 doesn't have: 5
   `OneTopLevelClassOrObjectPerFile`, an `UnnecessaryCompanionObjectAccess` and
   an `EqualsWithHashCodeUseSameFields`. 4 are `OutdatedDocumentation` findings
@@ -57,7 +66,8 @@ detekt since alpha.6:
   `ImplicitDefaultLocale` on a `%s` format
   ([detekt#9442](https://github.com/detekt/detekt/pull/9442)).
 
-On kotlinx-coroutines-core, kc has 98 findings more and lacks 7:
+On kotlinx-coroutines-core, against multiplatform stock, kc has 89 findings
+more and lacks 3:
 - 71 are of rules that alpha.6 doesn't have: 60
   `OneTopLevelClassOrObjectPerFile`, 8 `MissingStackTraceRecoverable`, 2
   `UnnecessaryChainedSafeCall` and an `UnnecessarySubjectlessWhen`.
@@ -71,20 +81,23 @@ On kotlinx-coroutines-core, kc has 98 findings more and lacks 7:
   ([detekt#9581](https://github.com/detekt/detekt/pull/9581)); and 3
   `NullableBooleanCheck` fewer
   ([detekt#9724](https://github.com/detekt/detekt/pull/9724)).
-- 9 more are `SuspendFunSwallowedCancellation`. The rule has changed how it
-  resolves calls ([detekt#9739](https://github.com/detekt/detekt/pull/9739)),
-  and which of that and kc makes the difference hasn't been traced.
-- The rest are kc's. kc lacks 2 `UnnamedParameterUse` in common code and an
-  `UnreachableCode` that kotlinc doesn't report, for the reasons under
-  [Differences](#differences), and an `InstanceOfCheckForException` in
-  `Errors.kt`, not traced yet. It has an `UnusedParameter` more: in
-  `AbstractCoroutine.start`, `start(block, receiver, this)` calls the
-  parameter `start`'s `invoke`, which kc doesn't count as a use.
+- One is kc's: an `UnusedParameter` in `AbstractCoroutine.start`, where
+  `start(block, receiver, this)` calls the parameter `start`'s `invoke`,
+  which kc doesn't count as a use.
 
-Against plain stock, the same differences remain, and the clash adds some. On
-kotlinpoet, kc has 4 `UnnamedParameterUse` more, all in `actual` classes. On
-kotlinx-coroutines-core, it has 12 findings more and lacks 27 more: 20
-`UnusedPrivateProperty`, 5 `VarCouldBeVal` and 2 `UnreachableCode`.
+Against plain stock, kc has 94 findings more and lacks 34:
+- The same 88 and 3 changes in detekt, and the `UnusedParameter`.
+- 25 fewer, 20 `UnusedPrivateProperty` and 5 `VarCouldBeVal`, are also a
+  change in detekt: in an `actual` class, the rules now match by name the
+  references to its private members that FIR leaves unresolved, so they no
+  longer report `DefaultExecutor`'s constants and others, which are used.
+- The rest are kc's, in code the clash leaves FIR resolving in ways kc
+  doesn't follow exactly ([Differences](#differences)). kc lacks 6: 2
+  `UnreachableCode` after a `try` in `Undispatched.kt`, 2 `InjectDispatcher`
+  on `actual` top-level properties, an `UnnecessaryFullyQualifiedName` in
+  `DefaultExecutor.kt` and a `NullableToStringCall`. It has 5 more: 2
+  `CanBeNonNullable`, a `BooleanPropertyNaming`, a `MissingUseCall` and an
+  `UnnamedParameterUse`.
 
 Most of the time kc saves is stock's `ValidateClasspath` step, where stock
 collects diagnostics on every file, which is full FIR resolution. kc reports
@@ -139,6 +152,27 @@ detekt-cli (this branch)      jvm/kc-aa                              Go: libkc.s
 - Names, calls and other elements get the references FIR gives them. So
   `mainReference.resolveToSymbol()` resolves through the session.
 
+**Multiplatform modules.** kc's check is one platform compilation, where
+each `actual` declaration stands for its `expect` one. A module with paired
+`expect` and `actual` declarations then gets a second check of another view
+of its sources, whose facts the files take:
+- With `-Ddetekt.fragments` (`0009`), the code of each fragment that doesn't
+  see all the `actual` declarations is checked as K2 checks it, against the
+  `expect` ones: common code calls `expect` members, not the `actual`
+  typealias's Java methods.
+- Without it, the whole module is checked as FIR checks one module of all
+  the fragments:
+  - A name of a class with an `expect` and an `actual` declaration is the
+    `expect` one, an `actual typealias` included.
+  - In an `actual` class's body, a member reached through the implicit
+    receiver is looked up in the `expect` class: one the `expect` class
+    doesn't declare is unresolved.
+  - A call of an `expect` function with an `actual` one is ambiguous, with
+    an error type, and so is a call more than one function fits once an
+    argument has an error type.
+
+  The view's errors, which are expected there, don't stop its facts.
+
 **PSI.**
 - detekt's `KtFile`s are kotlin-compiler 2.4.21's PSI.
 - They map to kc's nodes by preorder index. The trees have the same shape,
@@ -158,18 +192,19 @@ detekt-cli (this branch)      jvm/kc-aa                              Go: libkc.s
 
 These are the known causes of the differences that remain:
 
-- **Common code.** kc checks every body against the `actual` declarations,
-  as one platform compilation. K2 resolves common code in its own fragment,
-  against the `expect` ones. They differ where an `actual typealias` names
-  a class with other members: `_state.compareAndSet(a, b)` in common code,
-  where `_state` is an `expect class WorkaroundAtomicReference` whose
-  actual is `java.util.concurrent.atomic.AtomicReference`, calls a Kotlin
-  member under K2 and a Java method on kc. `UnnamedParameterUse` skips
-  Java methods, so it misses 2 calls in `StateFlow.kt`.
+- **One module.** Without fragments, kc follows how FIR resolves a module
+  where `expect` and `actual` declarations clash, by the rules under
+  [How it works](#how-it-works), not FIR's resolution itself. Where FIR
+  goes further, they differ:
+  - A `try` whose body calls an ambiguous function is of type `Nothing` to
+    FIR, so the code after it is unreachable. kc doesn't type it so.
+  - A use of an `actual` top-level property with an `expect` one is
+    ambiguous to FIR, and not to kc.
+  - The others on kotlinx-coroutines-core haven't been traced one by one.
 - **Warnings.** kc reports no warnings of its own. `directDiagnostics` reports
-  only what the facts tell. The Analysis API reports the right side of
-  `cause?.let { throw it } ?: …` in `MainDispatchers.kt` as unreachable,
-  which kotlinc 2.4.21 doesn't, so neither does kc.
+  only what the facts tell: `UNREACHABLE_CODE` comes from kotlinc's dead-code
+  pass, which reports the right side of `cause?.let { throw it } ?: …` in
+  `MainDispatchers.kt`, as the Analysis API does.
 - **Substitution overrides.** kc gives a call of an inherited library member
   the origin of FIR's substitution override where the supertype's type
   arguments change the member's signature, as `cache.get(key)` on an
