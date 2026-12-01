@@ -2,6 +2,8 @@ package dev.detekt.core
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiManager
+import com.intellij.testFramework.LightVirtualFile
 import dev.detekt.api.AutoCorrectable
 import dev.detekt.api.Config
 import dev.detekt.api.Configuration
@@ -23,6 +25,7 @@ import dev.detekt.tooling.api.AnalysisMode
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.intellij.lang.annotations.Language
+import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtPsiFactory
@@ -33,8 +36,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.net.URI
+import java.nio.file.Path
 import java.util.concurrent.CompletionException
 import kotlin.io.path.Path
+import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.name
 
 class AnalyzerSpec {
 
@@ -438,11 +444,22 @@ class AnalyzerSpec {
                     createRuleDescriptor(::ReportFunctions, correctable.toConfig("custom", "ReportFunctions")),
                     createRuleDescriptor(::AddSuppression, correctable.toConfig("custom", "AddSuppression")),
                 )
-                    .run(listOf(compileContentForTest(code)))
+                    .run(listOf(compileContentAt(code, path.resolve("Test.kt"))))
             }
             assertThat(findings.map { it.ruleInstance.id }).containsExactly("ReportFunctions")
         }
     }
+}
+
+/**
+ * A file of [code] that rules can change, as [compileContentForTest]'s, but at [filePath]: an issue's path is made
+ * relative to the base path, which on Windows [compileContentForTest]'s `\Test.kt`, with no drive, has none to.
+ */
+private fun compileContentAt(code: String, filePath: Path): KtFile {
+    val file = object : LightVirtualFile(filePath.name, KotlinFileType.INSTANCE, code) {
+        override fun getPath(): String = filePath.invariantSeparatorsPathString
+    }
+    return PsiManager.getInstance(compileContentForTest("").project).findFile(file) as KtFile
 }
 
 private class ReportFunctions(config: Config) :
