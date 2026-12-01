@@ -20,7 +20,8 @@
 # multiplatform compilations do (kc/bench/stock-mpp). Plain detekt-cli
 # puts all the roots in one module, where an expect declaration and its
 # actual one are redeclarations, which leaves much of their code unresolved.
-# KOTLINC compiles the patch (default: kotlinc on PATH).
+# KOTLINC compiles the patch (default: kotlinc on PATH). kc gets the same
+# fragments, -Ddetekt.fragments, which it checks as K2 checks each one.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 runs=${RUNS:-5}
@@ -39,6 +40,7 @@ if [ -n "${STOCK_FRAGMENTS:-}" ]; then
 			-d "$patch" "$here/stock-mpp/EnvironmentAware.kt"
 	fi
 	stock_cmd=("-Ddetekt.fragments=$STOCK_FRAGMENTS" -cp "$patch:$stock" dev.detekt.cli.Main)
+	export KC_JAVA_OPTS="-Ddetekt.fragments=$STOCK_FRAGMENTS ${KC_JAVA_OPTS:-}"
 fi
 
 run() { # name index
