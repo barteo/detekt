@@ -14,7 +14,7 @@ Both were run with `--analysis-mode full --all-rules` on a 4-core machine with
 15 GB of memory and JDK 21. Stock is the released
 `detekt-cli-2.0.0-alpha.6-all.jar` with `--parallel`. "On kc" is `run.sh`,
 which runs the rules with `--parallel`, built from this branch: detekt's
-`main` as of 2026-11-29, newer than alpha.6, on kc at `KC_COMMIT` (e90f29d).
+`main` as of 2026-11-29, newer than alpha.6, on kc at e90f29d.
 Both used the same inputs, class path and `-opt-in`s.
 
 | Target | Files | Stock, `--parallel` | On kc | Speedup | Peak memory, stock | Peak memory, on kc | Findings that match plain stock | Findings that match multiplatform stock |
