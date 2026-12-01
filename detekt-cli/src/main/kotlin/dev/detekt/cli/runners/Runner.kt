@@ -12,6 +12,7 @@ import dev.detekt.tooling.internal.NotApiButProbablyUsedByUsers
 import io.github.barteo.kc.aa.KcFragment
 import io.github.barteo.kc.aa.KcModuleConfig
 import io.github.barteo.kc.aa.KcStandalone
+import org.jetbrains.kotlin.config.JvmTarget
 import java.io.File
 import java.util.concurrent.Callable
 
@@ -59,6 +60,14 @@ private fun prestartKc(spec: ProcessingSpec) {
             }
         }
     }
+    // As the compiler configuration has it, the last -jvm-target wins.
+    var jvmTarget: String? = null
+    args.forEachIndexed { i, a ->
+        when {
+            a.startsWith("-jvm-target=") -> jvmTarget = a.substringAfter('=')
+            a == "-jvm-target" -> args.getOrNull(i + 1)?.let { jvmTarget = it }
+        }
+    }
     val friends = args.filter { it.startsWith("-Xfriend-paths=") }
         .flatMap { it.substringAfter('=').split(',') }
         .filter { it.isNotEmpty() }
@@ -70,6 +79,7 @@ private fun prestartKc(spec: ProcessingSpec) {
             libraries = spec.compilerSpec.classpath.map { it.toFile() },
             friends = friends,
             jdkHome = spec.compilerSpec.jdkHome?.toFile(),
+            jvmTarget = JvmTarget.fromString(jvmTarget ?: spec.compilerSpec.jvmTarget)?.description,
             optIns = optIns,
             fragments = KcFragment.parse(System.getProperty("detekt.fragments")),
         ),
