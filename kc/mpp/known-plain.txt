@@ -1,0 +1,6 @@
+# Stock findings detekt on kc lacks on kc/mpp as one module (kc/detekt.md,
+# Differences): FIR types a try whose body calls an ambiguous expect/actual
+# function as Nothing, so the code after it is unreachable.
+common/mpp/Ambiguous.kt:13:9 UnreachableCode
+common/mpp/Ambiguous.kt:14:9 UnreachableCode
+common/mpp/Ambiguous.kt:16:5 UnreachableCode

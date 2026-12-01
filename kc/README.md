@@ -52,12 +52,22 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
   An archive under 8 MB, written by a run that stopped early, is deleted.
 - Go's runtime runs in the JVM's process, so `run.sh` preloads the JDK's
   `libjsig.so`. That chains Go's signal handlers with the JVM's.
+- `-Ddetekt.fragments=common=DIR;jvm=DIR:common` names a multiplatform
+  module's fragments: each one's source roots and the fragments it refines
+  (`0009`). kc then checks the code of each fragment as K2 checks it,
+  against the `expect` declarations whose `actual` ones it doesn't see.
+  Without it, kc analyzes all the roots as one module, as plain detekt-cli
+  does, where an `expect` declaration and its `actual` one clash.
 - `-Dkc.trace=true` prints kc's timings, the Analysis API members it doesn't
   answer and how often it answers the others. `-Dkc.strict=true` makes the
   unanswered ones fail.
 - **`build.sh test`** runs `--all-rules` over `test/src` and compares the
   findings, one `file:line:column rule` per line, with `test/want.txt`, which
-  is what stock detekt-cli finds there. `DETEKT_UPDATE=1` rewrites it. The
+  is what stock detekt-cli finds there. `DETEKT_UPDATE=1` rewrites it. It
+  then runs over the multiplatform fixture `mpp`: as one module, against
+  `mpp/want-plain.txt`, what plain stock finds, and with its fragments,
+  against `mpp/want-mpp.txt`, what multiplatform stock finds, less the stock
+  findings `mpp/known-plain.txt` lists. Those come from stock only. The
   `detekt on kc` workflow runs it against `KC_COMMIT`, and kc's CI runs it
   against each of kc's pull requests.
 
@@ -82,16 +92,18 @@ STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -
   gets a source module per fragment, each depending on the fragments it
   refines, as Gradle's multiplatform compilations do. That's
   `bench/stock-mpp`, stock's `EnvironmentAware.kt` patched, compiled by
-  `KOTLINC` (default: `kotlinc` on `PATH`).
+  `KOTLINC` (default: `kotlinc` on `PATH`). `run.sh` then gets the same
+  fragments, `-Ddetekt.fragments`.
 
-kc checks all the fragments as one platform compilation, so it compares
-best with multiplatform stock. [`detekt.md`](detekt.md) has the results and
-the differences that remain.
+kc matches either one: without fragments, plain stock's one module, and
+with them, multiplatform stock. [`detekt.md`](detekt.md) has the results
+and the differences that remain.
 
 ## The changes
 
-They are this branch's commits on top of the tag, numbered `0001`–`0008` here
-in their order, before the commits adding `kc/`. Each commit's message says
+They are this branch's commits on top of the tag, numbered `0001`–`0010` here
+in their order. `0001`–`0008` come before the commits adding `kc/`, the
+others after them. Each commit's message says
 why it's needed.
 
 - `0001` replaces detekt's `buildStandaloneAnalysisAPISession` with
@@ -118,7 +130,12 @@ why it's needed.
   `-Ddetekt.visitLeaves=true` walks everything. It speeds up stock detekt
   too.
 - `0007` makes each rule's path filters once, not for each file.
-- `0008` reads each annotated element's suppressions once.
+- `0008` reads each annotated element's suppressions once, cached per file.
+- `0009` passes the module's multiplatform fragments, `-Ddetekt.fragments`,
+  to the session and to the early check, and adds `-Xmulti-platform` when
+  there are any.
+- `0010` gives the early check the JVM target the session opens with. Without
+  it, the session never took the check over and checked the module again.
 
 ## Changing detekt on kc
 
