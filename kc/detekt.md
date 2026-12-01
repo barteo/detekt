@@ -14,28 +14,24 @@ Both were run with `--analysis-mode full --all-rules` on a 4-core machine with
 15 GB of memory and JDK 21. Stock is the released
 `detekt-cli-2.0.0-alpha.6-all.jar` with `--parallel`. "On kc" is `run.sh`,
 which runs the rules with `--parallel`, built from this branch: detekt's
-`main` as of 2026-11-29, newer than alpha.6, on kc at `KC_COMMIT` (bd90a9a).
+`main` as of 2026-11-29, newer than alpha.6, on kc at `KC_COMMIT` (e90f29d).
 Both used the same inputs, class path and `-opt-in`s.
 
 | Target | Files | Stock, `--parallel` | On kc | Speedup | Peak memory, stock | Peak memory, on kc | Findings that match plain stock | Findings that match multiplatform stock |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| kotlinpoet 2.4.0 (`commonMain`, `jvmMain`) | 39 | 16.2 s | 3.1 s | 5.3× | 649 MB | 579 MB | 1593 of 1597 (99.7%) | 1597 of 1601 (99.8%) |
-| kotlinx-coroutines-core 1.11.0 (`common`, `concurrent`, `jvm`) | 169 | 22.7 s | 5.3 s | 4.2× | 861 MB | 983 MB | 2744 of 2778 (98.8%) | 2760 of 2763 (99.9%) |
+| kotlinpoet 2.4.0 (`commonMain`, `jvmMain`) | 39 | 15.5 s | 2.8 s | 5.5× | 656 MB | 535 MB | 1593 of 1597 (99.7%) | 1597 of 1601 (99.8%) |
+| kotlinx-coroutines-core 1.11.0 (`common`, `concurrent`, `jvm`) | 169 | 26.0 s | 4.9 s | 5.3× | 1104 MB | 869 MB | 2744 of 2778 (98.8%) | 2760 of 2763 (99.9%) |
 
 - The times and memory are plain stock's and kc's without fragments. Each
   time is the median of 5 runs, stock's and kc's round robin
   ([`bench/vs-stock.sh`](bench/vs-stock.sh)), after a first run of each that
-  writes kc's class-data sharing archive. Stock's runs took 15.0 to 17.5 s and
-  22.5 to 23.4 s, kc's 2.8 to 3.2 s and 5.0 to 5.5 s. Multiplatform stock took
-  15.5 s and 26.5 s, and kc with fragments 2.8 s and 5.3 s.
+  writes kc's class-data sharing archive. Stock's runs took 14.7 to 16.1 s and
+  25.4 to 26.6 s, kc's 2.6 to 3.1 s and 4.8 to 4.9 s. Multiplatform stock took
+  16.0 s and 25.9 s, and kc with fragments 2.7 s and 5.0 s (6.0× and 5.1×).
 - Peak memory is the median of the runs' largest resident set of the JVM
   process. Both JVMs have the default heap limit. kc's includes the Go
   runtime's heap, which libkc allocates in the same process. Multiplatform
-  stock's was 616 MB and 849 MB, and kc's with fragments 545 MB and 956 MB.
-  On kotlinx-coroutines-core, kc's is about 100 MB more than before it
-  checked the second view of an `expect`/`actual` module ([How it
-  works](#how-it-works)), 865 MB under other load; that check is the likely
-  cause, but it hasn't been measured on its own.
+  stock's was 604 MB and 859 MB, and kc's with fragments 541 MB and 860 MB.
 - kc's findings are the same in every run, and the same serially and with
   `--parallel`. Stock's are the same in every run too.
 
