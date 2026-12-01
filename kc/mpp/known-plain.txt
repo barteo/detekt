@@ -1,6 +1,29 @@
-# Stock findings detekt on kc lacks on kc/mpp as one module (kc/detekt.md,
-# Differences): FIR types a try whose body calls an ambiguous expect/actual
-# function as Nothing, so the code after it is unreachable.
-common/mpp/Ambiguous.kt:13:9 UnreachableCode
-common/mpp/Ambiguous.kt:14:9 UnreachableCode
-common/mpp/Ambiguous.kt:16:5 UnreachableCode
+# The differences between plain stock detekt-cli 2.0.0-alpha.6
+# (want-plain.txt) and this branch on kc, on kc/mpp as one module: "- " a
+# stock finding kc lacks, "+ " one it has more.
+#
+# Changes in detekt since alpha.6, whose stock the want files come from:
+# OneTopLevelClassOrObjectPerFile is a rule alpha.6 lacks, and
+# UnnecessaryFullyQualifiedName now reports a name whose simple name would
+# be the declaration itself (detekt#9581).
++ common/mpp/Expects.kt:16:14 OneTopLevelClassOrObjectPerFile
++ jvm/mpp/Actuals.kt:17:15 OneTopLevelClassOrObjectPerFile
++ jvm/kotlinx/coroutines/Exceptions.kt:3:49 UnnecessaryFullyQualifiedName
+#
+# UnusedPrivateProperty and VarCouldBeVal now match the names FIR leaves
+# unresolved in an actual class by name, so they no longer report the
+# private members of Executor, which only its body uses.
+- jvm/mpp/Actuals.kt:18:23 UnusedPrivateProperty
+- jvm/mpp/Actuals.kt:19:23 UnusedPrivateProperty
+- jvm/mpp/Actuals.kt:20:23 UnusedPrivateProperty
+- jvm/mpp/Actuals.kt:22:17 UnusedPrivateProperty
+- jvm/mpp/Actuals.kt:24:5 VarCouldBeVal
+- jvm/mpp/Actuals.kt:25:17 UnusedPrivateProperty
+- jvm/mpp/Actuals.kt:27:17 UnusedPrivateProperty
+#
+# kc's own (kc/detekt.md, Differences): FIR types a try whose body calls an
+# ambiguous expect/actual function as Nothing, so the code after it is
+# unreachable.
+- common/mpp/Ambiguous.kt:13:9 UnreachableCode
+- common/mpp/Ambiguous.kt:14:9 UnreachableCode
+- common/mpp/Ambiguous.kt:16:5 UnreachableCode

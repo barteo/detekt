@@ -21,8 +21,8 @@
 # what stock detekt-cli finds there. It does the same over the
 # multiplatform fixture mpp, as one module against mpp/want-plain.txt, what
 # plain stock finds, and with -Ddetekt.fragments against mpp/want-mpp.txt,
-# what stock with a module per fragment finds (bench/stock-mpp), less the
-# stock findings mpp/known-*.txt lists.
+# what stock with a module per fragment finds (bench/stock-mpp), with the
+# known differences mpp/known-*.txt lists.
 #
 # Only what detekt-cli runs is built: detekt-api, -core, -parser,
 # -psi-utils, -metrics, -suppressors, -tooling, -utils, the rule sets of
@@ -188,8 +188,9 @@ echo "$out/detekt.jar"
 # fixture NAME ROOT WANT INPUTS [FRAGMENTS] runs detekt over INPUTS, the
 # directories under ROOT, with the stdlib and the JDK, and the fragments
 # -Ddetekt.fragments names, and compares its findings, their paths
-# relative to ROOT, with WANT: what stock detekt-cli finds there, less the
-# lines of WANT's known-*.txt, the stock findings kc is known to lack.
+# relative to ROOT, with WANT: what stock detekt-cli finds there, with the
+# known differences WANT's known-*.txt lists, the stock findings kc lacks
+# ("- finding") and those it has more ("+ finding").
 # DETEKT_UPDATE=1 rewrites test/want.txt, never the others, which are
 # stock's alone.
 fixture() {
@@ -218,18 +219,23 @@ fixture() {
 	fi
 	known=$(dirname "$want")/known-$(basename "$want" .txt | sed 's/^want-//').txt
 	if [ -f "$known" ]; then
-		grep -v '^#' "$known" | sort | comm -23 <(sort "$want") - > "$dir/want.txt"
+		{ sed -n 's/^- //p' "$known" | sort | comm -23 <(sort "$want") -; sed -n 's/^+ //p' "$known"; } | sort > "$dir/want.txt"
 	else
 		sort "$want" > "$dir/want.txt"
 	fi
-	diff -u "$dir/want.txt" "$dir/findings.txt"
-	echo "detekt: $name ok ($(wc -l < "$dir/findings.txt") findings)"
+	if diff -u "$dir/want.txt" "$dir/findings.txt"; then
+		echo "detekt: $name ok ($(wc -l < "$dir/findings.txt") findings)"
+	else
+		failed="$failed $name"
+	fi
 }
 
 rm -rf "$out/test"
+failed=
 fixture src "$here/test/src" "$here/test/want.txt" "$here/test/src"
 # kc/mpp, as one module, as plain detekt-cli analyzes it, and as a module
 # per fragment.
 fixture mpp-plain "$here/mpp" "$here/mpp/want-plain.txt" "$here/mpp/common:$here/mpp/jvm"
 fixture mpp "$here/mpp" "$here/mpp/want-mpp.txt" "$here/mpp/common:$here/mpp/jvm" \
 	"common=$here/mpp/common;jvm=$here/mpp/jvm:common"
+[ -z "$failed" ] || { echo "build.sh: detekt's findings differ on$failed" >&2; exit 1; }

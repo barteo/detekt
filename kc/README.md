@@ -125,8 +125,9 @@ What kc needs besides:
   is what stock detekt-cli finds there. `DETEKT_UPDATE=1` rewrites it. It
   then runs over the multiplatform fixture `mpp`: as one module, against
   `mpp/want-plain.txt`, what plain stock finds, and with its fragments,
-  against `mpp/want-mpp.txt`, what multiplatform stock finds, less the stock
-  findings `mpp/known-plain.txt` lists. Those come from stock only. The
+  against `mpp/want-mpp.txt`, what multiplatform stock finds. Those come
+  from stock only; `mpp/known-plain.txt` and `mpp/known-mpp.txt` list the
+  known differences, each with its reason. The
   `detekt on kc` workflow runs it against `KC_COMMIT`, and kc's CI runs it
   against each of kc's pull requests.
 
