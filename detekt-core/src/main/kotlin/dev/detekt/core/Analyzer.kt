@@ -100,7 +100,7 @@ internal class Analyzer(
         val parts = IntArray(files.size) { i ->
             if (schedule) ((files[i].textLength + share - 1) / share).toInt().coerceIn(1, threads) else 1
         }
-        val paths = files.map { analyzedPath(it, settings.spec.projectSpec.basePath) }
+        val paths = files.map { lazy { analyzedPath(it, settings.spec.projectSpec.basePath) } }
         val results = Array(files.size) { ConcurrentLinkedQueue<RuleResult>() }
         // Each file's suppressions are read once, by whichever of its tasks
         // asks first, and dropped with this run.
@@ -146,7 +146,7 @@ internal class Analyzer(
     /** The issues rule [index] finds in [file], or null if it doesn't run on it. */
     private fun analyze(
         file: KtFile,
-        path: Path,
+        path: Lazy<Path>,
         index: Int,
         suppressions: SuppressionCache,
         languageVersionSettings: LanguageVersionSettings,
@@ -182,7 +182,7 @@ internal class Analyzer(
     }
 
     private fun analyze(file: KtFile, languageVersionSettings: LanguageVersionSettings): List<Issue> {
-        val path = analyzedPath(file, settings.spec.projectSpec.basePath)
+        val path = lazy { analyzedPath(file, settings.spec.projectSpec.basePath) }
         // This file's suppressions, read once for all its rules and dropped
         // when it is done.
         val suppressions = SuppressionCache()
