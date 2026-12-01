@@ -45,9 +45,9 @@ jobs:
       matrix:
         os: [ ubuntu-latest ]
         jdk: [ 17, 21, 25 ]
-        # No windows-latest while kc's artifacts are built here (.github/actions/kc-maven-local): kc builds its jars
-        # on Linux and macOS only.
         include:
+          - os: windows-latest
+            jdk: 25
           - os: macos-latest
             jdk: 25
     runs-on: ${{ matrix.os }}

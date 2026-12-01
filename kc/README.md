@@ -55,9 +55,8 @@ detekt's Gradle build depends on kc's published artifacts
   `jvm/kc-aa/package.sh` and `gradle -p jvm/publish publishToMavenLocal` put
   them there (`KC_VERSION=<version>` for the version `libs.versions.toml`
   names). In CI, `.github/actions/kc-maven-local` does that at `KC_COMMIT`,
-  cached by commit and version, in every job that runs detekt's Gradle build;
-  `windows-latest` is out of the matrix meanwhile, as kc builds its jars on
-  Linux and macOS only.
+  cached by commit and version, in every job that runs detekt's Gradle build,
+  on Windows too.
 
 ### The tests on kc
 
