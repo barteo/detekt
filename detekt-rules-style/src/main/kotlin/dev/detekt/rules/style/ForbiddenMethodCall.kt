@@ -10,6 +10,7 @@ import dev.detekt.api.config
 import dev.detekt.api.valuesWithReason
 import dev.detekt.psi.FunctionMatcher
 import dev.detekt.psi.FunctionMatcher.Companion.fromFunctionSignature
+import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
@@ -25,6 +26,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertyAccessorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
+import org.jetbrains.kotlin.analysis.api.symbols.allOverriddenSymbols
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -75,7 +77,10 @@ class ForbiddenMethodCall(config: Config) :
             "example as `TestClass.Companion.hello()` (even if it is marked `@JvmStatic`). " +
             "To match function type parameters like `initializer` in `fun <T> lazy(initializer: () -> T)`, " +
             "use `kotlin.Function{N}` where N is the number of parameters the function takes. For example, " +
-            "`kotlin.lazy(kotlin.Function0)` matches calls to `lazy { ... }`."
+            "`kotlin.lazy(kotlin.Function0)` matches calls to `lazy { ... }`. " +
+            "Function types with a receiver are also supported: a signature like " +
+            "`foo(Foo.(Bar) -> Baz)` matches because the receiver is counted as the first parameter of the " +
+            "function type (`kotlin.Function2`), the same as its equivalent form `foo((Foo, Bar) -> Baz)`."
     )
     private val methods: List<ForbiddenMethod> by config(
         valuesWithReason(
@@ -150,7 +155,8 @@ class ForbiddenMethodCall(config: Config) :
     }
 
     @OptIn(KaExperimentalApi::class)
-    private fun KaSession.getCallInfos(
+    context(_: KaSession)
+    private fun getCallInfos(
         kaCall: KaCall,
         expression: KtExpression,
     ): Sequence<Pair<KaPropertySymbol?, KaCallableSymbol?>> =
@@ -158,6 +164,7 @@ class ForbiddenMethodCall(config: Config) :
             val symbols = when (kaCall) {
                 is KaCallableMemberCall<*, *> -> {
                     val expressionSymbol = kaCall.partiallyAppliedSymbol.symbol
+                    @OptIn(KaContextParameterApi::class)
                     sequenceOf(expressionSymbol).plus(expressionSymbol.allOverriddenSymbols).map {
                         if (
                             it is KaPropertySymbol &&

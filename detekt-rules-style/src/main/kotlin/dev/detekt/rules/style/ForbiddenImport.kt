@@ -15,7 +15,9 @@ import org.jetbrains.kotlin.psi.KtImportDirective
  *
  * This rule allows to set a list of forbidden [forbiddenImports].
  * This can be used to discourage the use of unstable, experimental or deprecated APIs.
- * Imports are configured as glob patterns and may include a reason that is shown in the finding:
+ * Imports are configured as glob patterns and may be exact imports such as `kotlin.jvm.JvmField`
+ * or wildcard imports such as `java.util.*`. Each entry can also include a reason that is shown in the finding.
+ * Use [allowedImports] to declare exceptions to broader forbidden globs:
  *
  * ```yaml
  * ForbiddenImport:
@@ -29,10 +31,22 @@ import org.jetbrains.kotlin.psi.KtImportDirective
  *     - 'java.util.UUID'
  * ```
  *
+ * Patterns are matched against the fully qualified name of the import and follow detekt's
+ * [simple glob syntax](https://detekt.dev/docs/next/introduction/glob-patterns#simple-patterns).
+ *
+ * An import is reported only if it matches [forbiddenImports] and no entry of
+ * [allowedImports], so `allowedImports` always wins. Aliased imports are matched by their
+ * original name, which means `import java.util.List as JList` is reported by the pattern
+ * `java.util.List`.
+ *
  * <noncompliant>
  * import kotlin.jvm.JvmField
- * import kotlin.SinceKotlin
+ * import java.util.Date
  * </noncompliant>
+ *
+ * <compliant>
+ * import java.util.UUID
+ * </compliant>
  */
 class ForbiddenImport(config: Config) :
     Rule(
@@ -43,7 +57,10 @@ class ForbiddenImport(config: Config) :
 
     @Configuration(
         "List of imports, specified as glob patterns, that are forbidden. " +
-            "It is recommended to also specify a reason."
+            "A pattern has to match the whole fully qualified name, where `*` matches zero or more " +
+            "characters including `.` and `?` matches exactly one character. " +
+            "Entries may either be plain strings or value/reason pairs, allowing you to specify the reason why each " +
+            "individual import is forbidden."
     )
     private val forbiddenImports: List<Forbidden> by config(valuesWithReason()) { list ->
         list.map { Forbidden(it.value.pathGlobToRegex(), it.reason) }
@@ -51,7 +68,8 @@ class ForbiddenImport(config: Config) :
 
     @Configuration(
         "List of imports, specified as glob patterns, to explicitly allow. " +
-            "Use this to specify exceptions to the forbidden imports."
+            "Use this to specify exceptions to broader forbidden imports. " +
+            "An import that matches both lists is not reported."
     )
     private val allowedImports: List<Regex> by config(emptyList<String>()) { list ->
         list.map { it.pathGlobToRegex() }
@@ -60,7 +78,7 @@ class ForbiddenImport(config: Config) :
     override fun visitImportDirective(importDirective: KtImportDirective) {
         super.visitImportDirective(importDirective)
 
-        val import = importDirective.importedFqName?.asString() ?: return
+        val import = importDirective.importPath?.pathStr ?: return
         val forbidden = forbiddenImports.find { it.import.matches(import) } ?: return
 
         if (importIsExplicitlyAllowed(import)) {

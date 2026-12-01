@@ -1,5 +1,6 @@
 plugins {
     id("module")
+    id("generator")
 }
 
 dependencies {
@@ -7,7 +8,6 @@ dependencies {
     compileOnly(projects.detektMetrics)
     compileOnly(projects.detektPsiUtils)
 
-    testImplementation(libs.kotlin.compiler)
     testImplementation(projects.detektApi)
     testRuntimeOnly(projects.detektPsiUtils)
     testRuntimeOnly(projects.detektMetrics)
@@ -17,4 +17,7 @@ dependencies {
     testImplementation(projects.detektTestUtils)
     testImplementation(libs.assertj.core)
     testCompileOnly(libs.jetbrains.annotations)
+    testCompileOnly(libs.jsr305)
 }
+
+detektGeneratorConfig.addConfigToResources = false

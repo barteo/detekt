@@ -41,20 +41,29 @@ open class DetektVisitor : KtTreeVisitorVoid() {
         )
 
         private val cache = object : ClassValue<Boolean>() {
-            override fun computeValue(type: Class<*>): Boolean {
-                var c: Class<*>? = type
-                while (c != null && c != DetektVisitor::class.java) {
-                    for ((name, param) in leafVisits) {
-                        if (c.declaredMethods.any { it.name == name && it.parameterCount == 1 && it.parameterTypes[0] == param }) {
-                            return true
-                        }
-                    }
-                    c = c.superclass
-                }
-                return System.getProperty("detekt.visitLeaves") == "true"
+            override fun computeValue(type: Class<*>): Boolean =
+                generateSequence(type) { it.superclass }
+                    .takeWhile { it != DetektVisitor::class.java }
+                    .any(::declaresLeafVisit) ||
+                    System.getProperty("detekt.visitLeaves") == "true"
+        }
+
+        /**
+         * Whether [type] declares one of [leafVisits]. Reading a class's methods loads the classes of their
+         * signatures; one that isn't on the class path leaves the question open, so the visitor visits the leaves.
+         */
+        private fun declaresLeafVisit(type: Class<*>): Boolean {
+            @Suppress("SwallowedException")
+            val methods = try {
+                type.declaredMethods
+            } catch (_: LinkageError) {
+                return true
+            }
+            return leafVisits.any { (name, param) ->
+                methods.any { it.name == name && it.parameterCount == 1 && it.parameterTypes[0] == param }
             }
         }
 
-        fun visitsLeaves(type: Class<*>): Boolean = cache.get(type)
+        fun visitsLeaves(type: Class<*>): Boolean = cache[type]
     }
 }

@@ -2,17 +2,18 @@ package dev.detekt.cli.runners
 
 import dev.detekt.cli.CliArgs
 import dev.detekt.cli.createSpec
+import dev.detekt.tooling.api.AnalysisMode
 import dev.detekt.tooling.api.AnalysisResult
 import dev.detekt.tooling.api.Detekt
 import dev.detekt.tooling.api.DetektProvider
+import dev.detekt.tooling.api.InvalidConfig
+import dev.detekt.tooling.api.IssuesFound
 import dev.detekt.tooling.api.UnexpectedError
 import dev.detekt.tooling.api.spec.ProcessingSpec
-import dev.detekt.tooling.api.AnalysisMode
 import dev.detekt.tooling.internal.NotApiButProbablyUsedByUsers
 import io.github.barteo.kc.aa.KcFragment
 import io.github.barteo.kc.aa.KcModuleConfig
 import io.github.barteo.kc.aa.KcStandalone
-import org.jetbrains.kotlin.config.JvmTarget
 import java.io.File
 import java.util.concurrent.Callable
 
@@ -31,12 +32,13 @@ class Runner(private val spec: ProcessingSpec) :
         val result = call()
         when (val error = result.error) {
             is UnexpectedError -> throw error.cause
-            else -> error?.let { throw it }
+            is InvalidConfig, is IssuesFound -> throw error
+            null -> Unit
         }
     }
 
     override fun call(): AnalysisResult {
-        if (spec.projectSpec.analysisMode == AnalysisMode.full) prestartKc(spec)
+        if (spec.projectSpec.analysisMode == AnalysisMode.Full) prestartKc(spec)
         val provider = DetektProvider.load()
         val detekt: Detekt = provider.get(spec)
         return detekt.run()
@@ -60,14 +62,6 @@ private fun prestartKc(spec: ProcessingSpec) {
             }
         }
     }
-    // As the compiler configuration has it, the last -jvm-target wins.
-    var jvmTarget: String? = null
-    args.forEachIndexed { i, a ->
-        when {
-            a.startsWith("-jvm-target=") -> jvmTarget = a.substringAfter('=')
-            a == "-jvm-target" -> args.getOrNull(i + 1)?.let { jvmTarget = it }
-        }
-    }
     val friends = args.filter { it.startsWith("-Xfriend-paths=") }
         .flatMap { it.substringAfter('=').split(',') }
         .filter { it.isNotEmpty() }
@@ -79,7 +73,10 @@ private fun prestartKc(spec: ProcessingSpec) {
             libraries = spec.compilerSpec.classpath.map { it.toFile() },
             friends = friends,
             jdkHome = spec.compilerSpec.jdkHome?.toFile(),
-            jvmTarget = JvmTarget.fromString(jvmTarget ?: spec.compilerSpec.jvmTarget)?.description,
+            // The session's, from the same -jvm-target: kc checks calls of
+            // inline functions against it, and takes this check over only
+            // if it is the same.
+            jvmTarget = spec.compilerSpec.jvmTarget,
             optIns = optIns,
             fragments = KcFragment.parse(System.getProperty("detekt.fragments")),
         ),

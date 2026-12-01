@@ -1,5 +1,6 @@
 package dev.detekt.rules.style
 
+import dev.detekt.api.ActiveByDefault
 import dev.detekt.api.Config
 import dev.detekt.api.Configuration
 import dev.detekt.api.Entity
@@ -15,6 +16,7 @@ import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfTypesAndPredicate
+import org.jetbrains.kotlin.psi.psiUtil.isSingleQuoted
 import org.jetbrains.kotlin.psi.psiUtil.parents
 
 /**
@@ -52,6 +54,7 @@ import org.jetbrains.kotlin.psi.psiUtil.parents
  * val patRegex = """/^(\/[^\/]+){0,2}\/?$/gm"""
  * </compliant>
  */
+@ActiveByDefault(since = "2.0.0")
 class StringShouldBeRawString(config: Config) : Rule(config, "The string can be converted to raw string.") {
 
     @Configuration("maximum escape characters allowed")
@@ -133,7 +136,7 @@ class StringShouldBeRawString(config: Config) : Rule(config, "The string can be 
                 }
             }
         return this.getStringSequence().filter {
-            (it.text.startsWith("\"\"\"") && it.text.endsWith("\"\"\"")).not()
+            it.isSingleQuoted()
         }.map {
             it.text
         }

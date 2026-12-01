@@ -2,13 +2,12 @@ import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.UsesKotlinJavaToolchain
 
 plugins {
     id("packaging")
     kotlin("jvm")
     id("jacoco")
+    id("com.gradleup.tapmoc")
 }
 
 val versionCatalog = versionCatalogs.named("libs")
@@ -56,40 +55,34 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-val jvmTargetVersion = versionCatalog.findVersion("jvm-target").get().requiredVersion
-val jvmMajorVersion = jvmTargetVersion.toIntOrNull() ?: 8
+/** The modules whose Kotlin sources don't compile against kotlin-compiler. */
+val withoutKotlinCompiler = setOf("detekt-gradle-plugin", "detekt-utils")
 
 kotlin {
     compilerOptions {
-        jvmTarget = JvmTarget.fromTarget(jvmTargetVersion)
         extraWarnings = true
         allWarningsAsErrors = providers.gradleProperty("warningsAsErrors").orNull.toBoolean()
-        if (project.name != "detekt-gradle-plugin") {
-            // DGP compiles with Kotlin 2.1.21. Support for the stable version of this flag was only added in 2.2.0.
-            // See KT-73007 & KT-74590
-            jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
 
+        jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
+        freeCompilerArgs.add("-Xreturn-value-checker=check")
+        if (project.name !in withoutKotlinCompiler) {
+            // kotlin-compiler 2.4.21, kc's Analysis API's, put the message collector key and the K1 API that the psi
+            // utilities still use behind opt-ins, and marks some of the PSI (KtResolvable) experimental. In a module
+            // that doesn't compile against kotlin-compiler, the markers are unresolved: a warning, an error with
+            // warningsAsErrors.
+            optIn.addAll(
+                "org.jetbrains.kotlin.config.MessageCollectorAccess",
+                "org.jetbrains.kotlin.K1Deprecation",
+                "org.jetbrains.kotlin.psi.KtExperimentalApi",
+            )
+        }
+
+        if (project.name != "detekt-gradle-plugin") {
             // Only enable progressive mode in non-DGP modules. DGP doesn't compile with latest language version so
             // progressive mode is not appropriate.
             progressiveMode = true
-        } else {
-            freeCompilerArgs.add("-Xjvm-default=all")
         }
     }
-}
-
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
-    compilerOptions {
-        jvmTarget = JvmTarget.fromTarget(jvmTargetVersion)
-    }
-}
-
-val javaLauncher = javaToolchains.launcherFor {
-    languageVersion = JavaLanguageVersion.of(versionCatalog.findVersion("java-compile-toolchain").get().requiredVersion)
-}
-
-project.tasks.withType<UsesKotlinJavaToolchain>().configureEach {
-    kotlinJavaToolchain.toolchain.use(javaLauncher)
 }
 
 testing {
@@ -100,36 +93,13 @@ testing {
     }
 }
 
-// Pretend AGP API, JUnit and detekt-rules-ktlint-wrapper target JVM 8. Required while detekt itself targets JVM 8 and these dependencies target newer JVM versions.
-dependencies {
-    components {
-        setOf(
-            "com.android.tools.build:gradle-api",
-            "com.android.tools.build:gradle-common-api",
-            "org.junit.jupiter:junit-jupiter",
-            "org.junit.jupiter:junit-jupiter-api",
-            "org.junit.jupiter:junit-jupiter-engine",
-            "org.junit.jupiter:junit-jupiter-params",
-            "org.junit.platform:junit-platform-commons",
-            "org.junit.platform:junit-platform-engine",
-            "org.junit.platform:junit-platform-launcher",
-            "dev.detekt:detekt-rules-ktlint-wrapper",
-        ).forEach {
-            withModule(it) {
-                allVariants {
-                    attributes {
-                        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, jvmMajorVersion)
-                    }
-                }
-            }
-        }
-    }
+tapmoc {
+    @Suppress("MagicNumber")
+    java(17)
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.toVersion(jvmTargetVersion)
-    targetCompatibility = JavaVersion.toVersion(jvmTargetVersion)
     if (project.name !in setOf("detekt-gradle-plugin", "detekt-test-junit")) {
         // DGP uses different versions of kotlin-gradle-api in test runtime and compile time
         consistentResolution {

@@ -1,5 +1,6 @@
 plugins {
     id("module")
+    id("generator")
 }
 
 val extraDepsToPackage = configurations.register("extraDepsToPackage")
@@ -27,7 +28,6 @@ dependencies {
             attribute(Bundling.BUNDLING_ATTRIBUTE, named(Bundling.SHADOWED))
         }
     }
-    testImplementation(libs.kotlin.compiler)
     testImplementation(projects.detektApi)
     testRuntimeOnly(projects.detektPsiUtils)
     testImplementation(projects.detektTest)
@@ -35,23 +35,13 @@ dependencies {
     testImplementation(projects.detektTestUtils)
     testImplementation(libs.assertj.core)
     testImplementation(libs.classgraph)
+    testImplementation(libs.snakeyaml.engine)
 
     testRuntimeOnly(libs.slf4j.nop)
     testCompileOnly(libs.jetbrains.annotations)
 
     extraDepsToPackage(libs.slf4j.nop)
 }
-
-consumeGeneratedConfig(
-    fromProject = projects.detektGenerator,
-    fromConfiguration = "generatedKtlintWrapperConfig",
-    forTask = tasks.sourcesJar
-)
-consumeGeneratedConfig(
-    fromProject = projects.detektGenerator,
-    fromConfiguration = "generatedKtlintWrapperConfig",
-    forTask = tasks.processResources
-)
 
 tasks.jar {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE // allow duplicates
@@ -62,19 +52,14 @@ tasks.jar {
     )
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+tasks.named("generateConfig") {
+    val ktlintVersion = libs.versions.ktlint
+    inputs.property("ktlintVersion", ktlintVersion)
+    doLast {
+        outputs.files.asFileTree.forEach {
+            if (it.isFile) {
+                it.writeText(it.readText().replace("<ktlintVersion/>", ktlintVersion.get()))
+            }
+        }
     }
-}
-
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    }
-}
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
 }

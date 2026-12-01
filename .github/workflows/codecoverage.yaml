@@ -19,26 +19,32 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: kc in Maven Local
+        uses: ./.github/actions/kc-maven-local
+
       - name: Setup Java
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           java-version: 25
           distribution: 'temurin'
+          verify-signature: true
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - name: Generate Coverage Report
-        run: ./gradlew jacocoMergedReport
+        run: ./gradlew jacocoMergedTestReport jacocoMergedFunctionalTestReport
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.GRADLE_ENTERPRISE_ACCESS_KEY }}
 
       - name: Publish Coverage
         if: success()
-        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
-          files: ./code-coverage-report/build/reports/jacoco/jacocoMergedReport/jacocoMergedReport.xml
+          files: >-
+            ./code-coverage-report/build/reports/jacoco/jacocoMergedTestReport/jacocoMergedTestReport.xml,
+            ./code-coverage-report/build/reports/jacoco/jacocoMergedFunctionalTestReport/jacocoMergedFunctionalTestReport.xml,
           verbose: true
           token: ${{ secrets.CODECOV_TOKEN }}

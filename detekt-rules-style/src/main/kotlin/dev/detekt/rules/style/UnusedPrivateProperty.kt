@@ -12,7 +12,10 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
+import dev.detekt.psi.isActual
 import dev.detekt.psi.isExpect
+import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
@@ -20,10 +23,12 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
-import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.analysis.api.symbols.containingDeclaration
+import org.jetbrains.kotlin.analysis.api.types.symbol
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -33,7 +38,6 @@ import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtReferenceExpression
-import org.jetbrains.kotlin.psi.KtSecondaryConstructor
 import org.jetbrains.kotlin.psi.KtValueArgumentList
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 import org.jetbrains.kotlin.psi.psiUtil.getChildrenOfType
@@ -44,8 +48,8 @@ import org.jetbrains.kotlin.psi.psiUtil.isPropertyParameter
 /**
  * An unused private property can be removed to simplify the source file.
  *
- * This rule also detects unused constructor parameters since these can become
- * properties of the class when they are declared with `val` or `var`.
+ * This rule also detects unused constructor properties, which are the parameters declared with `val` or `var`.
+ * Constructor parameters that are not properties are reported by `UnusedParameter`.
  *
  * <noncompliant>
  * class Foo {
@@ -95,7 +99,6 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
     private val classProperties = hashSetOf<KtNamedDeclaration>()
     private val usedClassProperties = hashSetOf<PsiElement>()
 
-    private val constructorParameters = hashSetOf<KtNamedDeclaration>()
     private val usedConstructorParameters = hashSetOf<PsiElement>()
 
     fun getUnusedReports(): List<Finding> {
@@ -103,20 +106,19 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
             .filter { it.psiOrParent !in usedClassProperties }
             .filter { !allowedNames.matches(it.nameAsSafeName.identifier) }
             .map {
-                Finding(
-                    entity = Entity.atName(it),
-                    message = "Private property `${it.nameAsSafeName.identifier}` is unused."
-                )
-            }
-
-        val constructorParametersReport = constructorParameters
-            .filter { it.psiOrParent !in usedConstructorParameters }
-            .filter { !allowedNames.matches(it.nameAsSafeName.identifier) }
-            .map {
-                Finding(
-                    entity = Entity.atName(it),
-                    message = "Constructor parameter `${it.nameAsSafeName.identifier}` is unused.",
-                )
+                if (it.psiOrParent in usedConstructorParameters) {
+                    it as KtParameter
+                    Finding(
+                        entity = Entity.from(checkNotNull(it.valOrVarKeyword)),
+                        message = "Private property `${it.nameAsSafeName.identifier}` is only used as constructor " +
+                            "parameter."
+                    )
+                } else {
+                    Finding(
+                        entity = Entity.atName(it),
+                        message = "Private property `${it.nameAsSafeName.identifier}` is unused."
+                    )
+                }
             }
 
         val topLevelPropertyReport = topLevelProperties
@@ -129,7 +131,7 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
                 )
             }
 
-        return propertiesReport + constructorParametersReport + topLevelPropertyReport
+        return propertiesReport + topLevelPropertyReport
     }
 
     override fun visitPrimaryConstructor(constructor: KtPrimaryConstructor) {
@@ -137,22 +139,12 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
 
         constructor.valueParameters
             .filter {
-                (it.isPrivate() || !it.isPropertyParameter()) &&
+                it.isPropertyParameter() &&
+                    it.isPrivate() &&
                     !constructor.isExpectClassConstructor() &&
                     !constructor.isDataOrValueClassConstructor()
             }
-            .forEach { valueParameter ->
-                if (valueParameter.isPropertyParameter()) {
-                    classProperties.add(valueParameter)
-                } else {
-                    constructorParameters.add(valueParameter)
-                }
-            }
-    }
-
-    override fun visitSecondaryConstructor(constructor: KtSecondaryConstructor) {
-        super.visitSecondaryConstructor(constructor)
-        constructorParameters += constructor.valueParameters
+            .forEach { classProperties.add(it) }
     }
 
     override fun visitProperty(property: KtProperty) {
@@ -173,35 +165,71 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
         super.visitReferenceExpression(expression)
 
         analyze(expression) {
+            @OptIn(KaExperimentalApi::class)
             val references = when (expression) {
-                is KtNameReferenceExpression -> listOfNotNull(expression.mainReference.resolveToSymbol())
+                is KtNameReferenceExpression -> listOfNotNull(expression.resolveSymbol())
 
                 is KtCallExpression -> expression.getChildrenOfType<KtValueArgumentList>()
                     .flatMap { it.arguments }
-                    .mapNotNull { it.getArgumentExpression()?.mainReference?.resolveToSymbol() }
+                    .mapNotNull { it.getArgumentExpression()?.expressionType?.symbol }
 
                 else -> return
             }
 
-            references
+            // The analysis API sometimes fails to resolve a reference to a private property declared in an
+            // `actual` class that has a same-named `expect` declaration in the same file (KMP). In that case
+            // `resolveSymbol()` returns null and the property would be wrongly reported as unused, so fall back
+            // to resolving by name against the declarations in the enclosing classes.
+            val fallback = if (references.isEmpty() && expression is KtNameReferenceExpression) {
+                expression.resolveToPropertyByName()
+            } else {
+                emptyList()
+            }
+
+            val usedElements = references
                 .filter { it.isPrivateProperty() || it.isConstructorParameter() }
-                .forEach {
-                    val psi = it.psi ?: return@forEach
-                    when {
-                        psi is KtProperty && psi.isTopLevel -> usedTopLevelProperties.add(psi)
+                .mapNotNull { it.psi } + fallback
 
-                        psi is KtProperty -> usedClassProperties.add(psi)
+            usedElements.forEach { psi ->
+                when {
+                    psi is KtProperty && psi.isTopLevel -> usedTopLevelProperties.add(psi)
 
-                        psi is KtParameter && psi.hasValOrVar() -> {
-                            if (!expression.isInPropertyInitializer(psi)) {
-                                usedClassProperties.add(psi)
-                            }
+                    psi is KtProperty -> usedClassProperties.add(psi)
+
+                    psi is KtParameter && psi.hasValOrVar() -> {
+                        if (!expression.isInPropertyInitializer(psi)) {
+                            usedClassProperties.add(psi)
+                        } else {
+                            usedConstructorParameters.add(psi)
                         }
-
-                        else -> usedConstructorParameters.add(psi)
                     }
                 }
+            }
         }
+    }
+
+    /**
+     * Fallback used when the analysis API cannot resolve a name reference (e.g. a private property of an
+     * `actual` class shadowed by a same-named `expect` declaration). Returns the private property or
+     * constructor property parameter declared in one of the enclosing classes whose name matches.
+     */
+    private fun KtNameReferenceExpression.resolveToPropertyByName(): List<PsiElement> {
+        val name = getReferencedName()
+        if (name.isEmpty()) return emptyList()
+
+        val result = mutableListOf<PsiElement>()
+        var klass: KtClassOrObject? = getStrictParentOfType<KtClassOrObject>()
+        while (klass != null) {
+            if (klass.isActual()) {
+                val declarations: List<KtNamedDeclaration> =
+                    klass.body?.properties.orEmpty() + klass.primaryConstructor?.valueParameters.orEmpty()
+                declarations
+                    .filter { it.isPrivate() && it.nameAsSafeName.identifier == name }
+                    .forEach { result.add(it) }
+            }
+            klass = klass.getStrictParentOfType<KtClassOrObject>()
+        }
+        return result
     }
 
     private fun KtReferenceExpression.isInPropertyInitializer(parameter: KtParameter): Boolean {
@@ -235,11 +263,8 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
 
     fun KaSymbol.isPrivateProperty() = this is KaPropertySymbol && this.visibility == KaSymbolVisibility.PRIVATE
 
-    context(session: KaSession)
-    fun KaSymbol.isConstructorParameter(): Boolean {
-        val symbol = this
-        return with(session) {
-            symbol is KaValueParameterSymbol && symbol.containingDeclaration is KaConstructorSymbol
-        }
-    }
+    @OptIn(KaContextParameterApi::class)
+    context(_: KaSession)
+    fun KaSymbol.isConstructorParameter(): Boolean =
+        this is KaValueParameterSymbol && containingDeclaration is KaConstructorSymbol
 }

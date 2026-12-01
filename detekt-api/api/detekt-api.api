@@ -6,6 +6,9 @@ public abstract interface annotation class dev/detekt/api/Alias : java/lang/anno
 	public abstract fun values ()[Ljava/lang/String;
 }
 
+public abstract interface class dev/detekt/api/AutoCorrectable {
+}
+
 public final class dev/detekt/api/AutocorrectKt {
 	public static final fun getModifiedText (Lorg/jetbrains/kotlin/psi/KtFile;)Ljava/lang/String;
 	public static final fun setModifiedText (Lorg/jetbrains/kotlin/psi/KtFile;Ljava/lang/String;)V
@@ -23,8 +26,7 @@ public abstract interface class dev/detekt/api/Config {
 	public abstract fun getParent ()Ldev/detekt/api/Config;
 	public abstract fun subConfig (Ljava/lang/String;)Ldev/detekt/api/Config;
 	public abstract fun subConfigKeys ()Ljava/util/Set;
-	public fun valueOrDefault (Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
-	public abstract fun valueOrNull (Ljava/lang/String;)Ljava/lang/Object;
+	public abstract fun valueOrNull (Ljava/lang/String;Lkotlin/reflect/KClass;)Ljava/lang/Object;
 }
 
 public final class dev/detekt/api/Config$Companion {
@@ -59,6 +61,7 @@ public abstract interface class dev/detekt/api/ConsoleReport : dev/detekt/api/Ex
 
 public class dev/detekt/api/DetektVisitor : org/jetbrains/kotlin/psi/KtTreeVisitorVoid {
 	public fun <init> ()V
+	public fun visitElement (Lcom/intellij/psi/PsiElement;)V
 }
 
 public final class dev/detekt/api/Detektion {

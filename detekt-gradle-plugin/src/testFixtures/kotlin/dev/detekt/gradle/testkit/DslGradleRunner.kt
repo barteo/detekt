@@ -28,11 +28,9 @@ constructor(
     val gradleProperties: Map<String, String> = emptyMap(),
     val customPluginClasspath: List<File> = emptyList(),
     val projectScript: Project.() -> Unit = {},
+    val rootDir: File = Files.createTempDirectory("applyPlugin").toFile().apply { deleteOnExit() },
+    val randomString: String = UUID.randomUUID().toString(),
 ) {
-
-    private val rootDir: File = Files.createTempDirectory("applyPlugin").toFile().apply { deleteOnExit() }
-    private val randomString = UUID.randomUUID().toString()
-
     @Language("xml")
     private val baselineContent = """
         <some>
@@ -138,7 +136,8 @@ constructor(
             add("--stacktrace")
             add("--info")
             add("--build-cache")
-            add("-Dorg.gradle.jvmargs=$jvmArgs")
+            add("--configuration-cache")
+            add("-Dorg.gradle.jvmargs=${listOfNotNull(jvmArgs, jacocoAgentArg()).joinToString(" ")}")
             if (dryRun) {
                 add("-Pdetekt-dry-run=true")
             }
@@ -148,6 +147,7 @@ constructor(
             if (failOnGradleWarnings) {
                 add("--warning-mode=fail")
             }
+            add("-Pkotlin.internal.collectFUSMetrics=false") // https://github.com/gradle/gradle/issues/31278
             addAll(gradleProperties.toList().map { (key, value) -> "-P$key=$value" })
             addAll(tasks)
         }
@@ -162,6 +162,19 @@ constructor(
             withArguments(args)
             gradleVersionOrNone?.let(::withGradleVersion)
         }
+    }
+
+    /**
+     * When the functional test task injects the JaCoCo agent (via the `jacoco.agent.jar` and
+     * `jacoco.agent.destfile` system properties), return a `-javaagent` argument so the
+     * TestKit-spawned Gradle JVMs are instrumented. JaCoCo does not instrument these spawned JVMs
+     * out of the box, so without this functional tests contribute no coverage of the plugin.
+     */
+    private fun jacocoAgentArg(): String? {
+        val agentJar = System.getProperty("jacoco.agent.jar")
+        val destFile = System.getProperty("jacoco.agent.destfile")
+        if (agentJar == null || destFile == null) return null
+        return "-javaagent:$agentJar=destfile=$destFile"
     }
 
     fun runTasksAndCheckResult(vararg tasks: String, doAssert: DslGradleRunner.(BuildResult) -> Unit) {

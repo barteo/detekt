@@ -9,22 +9,20 @@ import dev.detekt.tooling.api.spec.RulesSpec.FailurePolicy.NeverFail
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatExceptionOfType
-import org.assertj.core.api.Assertions.assertThatIllegalArgumentException
-import org.assertj.core.api.Assertions.assertThatIllegalStateException
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.condition.DisabledOnOs
-import org.junit.jupiter.api.condition.EnabledOnOs
-import org.junit.jupiter.api.condition.OS
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.Parameter
 import org.junit.jupiter.params.ParameterizedClass
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
+import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.absolute
+import kotlin.io.path.writeText
 
 internal class CliArgsSpec {
 
@@ -64,23 +62,12 @@ internal class CliArgsSpec {
         }
 
         @Test
-        @DisabledOnOs(OS.WINDOWS)
-        fun `reports an error if the input path does not exist (non-Windows OS)`() {
-            val params = arrayOf("--input", "nonExistent ")
+        fun `reports an error if the input path does not exist`() {
+            val params = arrayOf("--input", "nonExistent")
 
             assertThatExceptionOfType(HandledArgumentViolation::class.java)
                 .isThrownBy { parseArguments(params) }
-                .withMessage("Path 'nonExistent ' passed to --input does not exist.")
-        }
-
-        @Test
-        @EnabledOnOs(OS.WINDOWS)
-        fun `reports an error if the input path does not exist (Windows OS)`() {
-            val params = arrayOf("--input", "nonExistent ")
-
-            assertThatExceptionOfType(HandledArgumentViolation::class.java)
-                .isThrownBy { parseArguments(params) }
-                .withMessage(""""--input": couldn't convert "nonExistent " to a path""")
+                .withMessage("path \"nonExistent\" does not exist.")
         }
 
         @Nested
@@ -316,26 +303,28 @@ internal class CliArgsSpec {
             @Test
             fun `--analysis-mode light is accepted`() {
                 val spec = parseArguments(arrayOf("--analysis-mode", "light")).toSpec()
-                assertThat(spec.projectSpec.analysisMode).isEqualTo(AnalysisMode.light)
+                assertThat(spec.projectSpec.analysisMode).isEqualTo(AnalysisMode.Light)
             }
 
             @Test
             fun `--analysis-mode full is accepted`() {
                 val spec = parseArguments(arrayOf("--analysis-mode", "full")).toSpec()
-                assertThat(spec.projectSpec.analysisMode).isEqualTo(AnalysisMode.full)
+                assertThat(spec.projectSpec.analysisMode).isEqualTo(AnalysisMode.Full)
             }
 
             @Test
             fun `throws exception on invalid analysis mode`() {
                 assertThatExceptionOfType(HandledArgumentViolation::class.java)
                     .isThrownBy { parseArguments(arrayOf("--analysis-mode", "invalid")) }
+                    .withMessage("invalid choice: invalid. (choose from full, light)")
             }
         }
 
-        @Test
-        fun `throws HelpRequest on --help`() {
-            assertThatExceptionOfType(HelpRequest::class.java)
-                .isThrownBy { parseArguments(arrayOf("--help")) }
+        @ParameterizedTest
+        @ValueSource(strings = ["-h", "--help"])
+        fun `throws HelpRequest on help flag`(helpFlag: String) {
+            assertThatThrownBy { parseArguments(arrayOf(helpFlag)) }
+                .isInstanceOf(HelpRequest::class.java)
         }
     }
 
@@ -362,7 +351,7 @@ internal class CliArgsSpec {
 
         @Test
         fun `invalid --jvm-target returns error message`() {
-            assertThatIllegalStateException()
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
                 .isThrownBy { parseArguments(arrayOf("--jvm-target", "2")) }
                 .withMessageStartingWith("Invalid value passed to --jvm-target, expected one of [1.6, 1.8, 9, 10, 11, ")
         }
@@ -375,14 +364,14 @@ internal class CliArgsSpec {
 
         @Test
         fun `unsupported --api-version returns error message`() {
-            assertThatIllegalArgumentException()
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
                 .isThrownBy { parseArguments(arrayOf("--api-version", "1.9")) }
                 .withMessageStartingWith("\"1.9\" passed to --api-version, expected one of [2.0, 2.1, 2.2, 2.3, 2.4, ")
         }
 
         @Test
         fun `invalid --api-version returns error message`() {
-            assertThatIllegalArgumentException()
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
                 .isThrownBy { parseArguments(arrayOf("--api-version", "x")) }
                 .withMessageStartingWith("\"x\" passed to --api-version, expected one of [2.0, 2.1, 2.2, 2.3, 2.4, ")
         }
@@ -395,7 +384,7 @@ internal class CliArgsSpec {
 
         @Test
         fun `unsupported --language-version returns error message`() {
-            assertThatIllegalArgumentException()
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
                 .isThrownBy { parseArguments(arrayOf("--language-version", "1.9")) }
                 .withMessageStartingWith(
                     "\"1.9\" passed to --language-version, expected one of [2.0, 2.1, 2.2, 2.3, 2.4, "
@@ -404,7 +393,7 @@ internal class CliArgsSpec {
 
         @Test
         fun `invalid --language-version returns error message`() {
-            assertThatIllegalArgumentException()
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
                 .isThrownBy { parseArguments(arrayOf("--language-version", "x")) }
                 .withMessageStartingWith(
                     "\"x\" passed to --language-version, expected one of [2.0, 2.1, 2.2, 2.3, 2.4, "
@@ -462,9 +451,9 @@ internal class CliArgsSpec {
         fun `invalid --fail-on-severity parameter`() {
             val args = arrayOf("--fail-on-severity", "foo")
 
-            assertThatThrownBy {
-                parseArguments(args)
-            }.isInstanceOf(IllegalArgumentException::class.java)
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
+                .isThrownBy { parseArguments(args) }
+                .withMessage("'foo' is not a valid FailureSeverity. Allowed values are [Error, Warning, Info, Never]")
         }
     }
 
@@ -472,14 +461,14 @@ internal class CliArgsSpec {
     fun `base-path with a non existent directory`() {
         assertThatExceptionOfType(HandledArgumentViolation::class.java)
             .isThrownBy { parseArguments(arrayOf("--base-path", "nonExistent")) }
-            .withMessage("Value passed to --base-path must be a directory.")
+            .withMessage("directory \"nonExistent\" does not exist.")
     }
 
     @Test
     fun `jdk-home with a non existent directory`() {
         assertThatExceptionOfType(HandledArgumentViolation::class.java)
             .isThrownBy { parseArguments(arrayOf("--jdk-home", "nonExistent")) }
-            .withMessage("Value passed to --jdk-home must be a directory.")
+            .withMessage("directory \"nonExistent\" does not exist.")
     }
 
     @Nested
@@ -529,6 +518,24 @@ internal class CliArgsSpec {
 
             assertThat(args.reportPaths)
                 .isEqualTo(listOf(ReportPath("foo", Path("bar")), ReportPath("abc", Path("asdf"))))
+        }
+    }
+
+    @Nested
+    inner class ArgumentFiles {
+        @Test
+        fun `parses argument file`(@TempDir tempDir: Path) {
+            val argFile = tempDir.resolve("args.txt")
+            argFile.writeText("--all-rules\n--debug")
+            val actual = parseArguments(arrayOf("@$argFile"))
+            assertThat(actual.allRules).isTrue()
+            assertThat(actual.debug).isTrue()
+        }
+
+        @Test
+        fun `throws when argument file does not exist`() {
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
+                .isThrownBy { parseArguments(arrayOf("@nonExistent")) }
         }
     }
 }

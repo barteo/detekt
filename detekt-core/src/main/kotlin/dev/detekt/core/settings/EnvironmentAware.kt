@@ -15,7 +15,6 @@ import io.github.barteo.kc.aa.KcStandalone
 import org.jetbrains.kotlin.cli.common.config.kotlinSourceRoots
 import org.jetbrains.kotlin.cli.jvm.config.jvmClasspathRoots
 import org.jetbrains.kotlin.config.AnalysisFlags
-import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.LanguageVersionSettings
 import org.jetbrains.kotlin.config.friendPaths
@@ -81,8 +80,6 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
     private val session: KcStandalone.Session
 
     init {
-        configuration.putIfAbsent(CommonConfigurationKeys.MODULE_NAME, "<no module name provided>")
-
         val languageVersionSettings = configuration.languageVersionSettings
         session = KcStandalone.open(
             disposable,

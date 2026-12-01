@@ -2,6 +2,7 @@ package dev.detekt.core
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import dev.detekt.api.AutoCorrectable
 import dev.detekt.api.Config
 import dev.detekt.api.Configuration
 import dev.detekt.api.Entity
@@ -444,20 +445,27 @@ class AnalyzerSpec {
     }
 }
 
-private class ReportFunctions(config: Config) : Rule(config, "TestDescription") {
+private class ReportFunctions(config: Config) :
+    Rule(config, "TestDescription"),
+    AutoCorrectable {
     override fun visitNamedFunction(function: KtNamedFunction) {
         report(Finding(Entity.from(function), description))
     }
 }
 
-/** Suppresses itself on each function, and reports it. */
-private class AddSuppression(config: Config) : Rule(config, "TestDescription") {
+/** Reports each function, and suppresses itself on it. */
+private class AddSuppression(config: Config) :
+    Rule(config, "TestDescription"),
+    AutoCorrectable {
     override fun visitNamedFunction(function: KtNamedFunction) {
-        if (autoCorrect) {
-            val suppression = KtPsiFactory(function.project).createAnnotationEntry("@Suppress(\"${ruleName.value}\")")
-            function.addAnnotationEntry(suppression)
-        }
+        // Reported before the change, whose text the file's document doesn't have.
         report(Finding(Entity.from(function), description))
+        if (autoCorrect) {
+            // A plain PSI change: Kotlin PSI's own mutations (addAnnotationEntry) need a KtPsiMutationService,
+            // which kotlin-compiler 2.4.21 has no implementation of. The functions here have no modifier list.
+            val suppression = KtPsiFactory(function.project).createModifierList("@Suppress(\"${ruleName.value}\")")
+            function.addBefore(suppression, function.firstChild)
+        }
     }
 }
 
@@ -512,7 +520,7 @@ internal fun Analyzer(
     settings: ProcessingSettings,
     vararg ruleDescriptors: RuleDescriptor,
     processors: List<FileProcessListener> = emptyList(),
-    analysisMode: AnalysisMode = AnalysisMode.light,
+    analysisMode: AnalysisMode = AnalysisMode.Light,
 ): Analyzer =
     Analyzer(
         settings,

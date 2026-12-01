@@ -5,6 +5,7 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RuleSet
 import dev.detekt.api.RuleSetProvider
 import dev.detekt.api.modifiedText
+import dev.detekt.api.valueOrDefault
 import dev.detekt.test.TestConfig
 import dev.detekt.test.assertj.assertThat
 import dev.detekt.test.lint
@@ -17,14 +18,14 @@ class AutoCorrectLevelSpec {
 
     @ParameterizedTest
     @CsvSource(
-        "Undefined, Undefined, false",
+        "Undefined, Undefined, true",
         "Undefined, True,      true",
         "Undefined, False,     false",
-        "True,      Undefined, false",
+        "True,      Undefined, true",
         "True,      True,      true",
         "True,      False,     false",
         "False,     Undefined, false",
-        "False,     True,      false",
+        "False,     True,      true",
         "False,     False,     false",
     )
     fun autoCorrect(ruleSet: AutoCorrectConfig, rule: AutoCorrectConfig, wasFormatted: Boolean) {
@@ -38,8 +39,6 @@ class AutoCorrectLevelSpec {
                 )
             )
         )
-
-        config.toString()
 
         val (file, findings) = runRule(config)
 

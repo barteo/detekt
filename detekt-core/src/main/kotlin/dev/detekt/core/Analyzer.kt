@@ -11,21 +11,19 @@ import dev.detekt.api.Rule
 import dev.detekt.api.RuleInstance
 import dev.detekt.api.Severity
 import dev.detekt.api.internal.whichDetekt
-import dev.detekt.api.internal.whichJava
-import dev.detekt.api.internal.whichOS
+import dev.detekt.api.valueOrDefault
 import dev.detekt.core.suppressors.SuppressionCache
-import dev.detekt.core.suppressors.buildSuppressors
 import dev.detekt.core.util.analyzedPath
 import dev.detekt.core.util.createPathFilters
 import dev.detekt.core.util.shouldAnalyzeFile
-import dev.detekt.utils.PathFilters
-import java.util.IdentityHashMap
-import dev.detekt.psi.absolutePath
+import dev.detekt.suppressors.buildSuppressors
 import dev.detekt.tooling.api.AnalysisMode
+import dev.detekt.utils.PathFilters
 import org.jetbrains.kotlin.config.LanguageVersionSettings
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
 import java.nio.file.Path
+import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicIntegerArray
@@ -46,18 +44,20 @@ internal class Analyzer(
     private val processors: List<FileProcessListener>,
     private val analysisMode: AnalysisMode,
 ) {
-    /**
-     * The path filters of each rule's config and of its rule set's, made
-     * once: compiling their globs for each rule and file cost more than
-     * matching them.
-     */
+    // The path filters of each rule's config and of its rule set's, made
+    // once: compiling their globs for each rule and file cost more than
+    // matching them.
     private val pathFilters: Map<Config, PathFilters?> = IdentityHashMap<Config, PathFilters?>().also { m ->
         for (r in rules) {
-            listOfNotNull(r.config, r.config.parent).forEach { c -> if (!m.containsKey(c)) m[c] = c.createPathFilters() }
+            listOfNotNull(
+                r.config,
+                r.config.parent
+            ).forEach { c -> if (!m.containsKey(c)) m[c] = c.createPathFilters() }
         }
     }
 
-    private fun filters(c: Config): PathFilters? = if (pathFilters.containsKey(c)) pathFilters[c] else c.createPathFilters()
+    private fun filters(c: Config): PathFilters? =
+        if (pathFilters.containsKey(c)) pathFilters[c] else c.createPathFilters()
 
     fun run(ktFiles: Collection<KtFile>): List<Issue> {
         val languageVersionSettings = settings.languageVersionSettings
@@ -123,7 +123,10 @@ internal class Analyzer(
                             if (left.decrementAndGet(i) == 0) {
                                 processors.forEach { it.onProcessComplete(file, issuesOf(results[i])) }
                             }
-                        } catch (e: Throwable) {
+                        } catch (
+                            // Any failure is reported as the file's, as runAsyncByFile's recover does.
+                            @Suppress("TooGenericExceptionCaught") e: Throwable,
+                        ) {
                             throwIllegalStateException(file, e)
                         }
                     }
@@ -162,7 +165,10 @@ internal class Analyzer(
         return RuleResult(index, rule.autoCorrect, issues)
     }
 
-    private fun runAsyncByFile(ktFiles: Collection<KtFile>, languageVersionSettings: LanguageVersionSettings): List<Issue> {
+    private fun runAsyncByFile(
+        ktFiles: Collection<KtFile>,
+        languageVersionSettings: LanguageVersionSettings,
+    ): List<Issue> {
         val service = settings.taskPool
         val tasks: TaskList<List<Issue>?> = ktFiles.map { file ->
             service.task {

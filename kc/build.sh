@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # build.sh builds detekt on kc: detekt-cli from the sources of this
-# checkout of detekt (its tag v2.0.0-alpha.6 and kc's changes to it, one
-# commit each), compiled with kotlinc against kc's Analysis API (jvm/kc-aa
-# in kotlin-compiler-go) and the Analysis API 2.4.21 jar kc's jvm/aa-api
-# builds. kc answers the Analysis API session detekt's rules analyze in
-# (kc/detekt.md).
+# checkout of detekt (its main and kc's changes to it), compiled with
+# kotlinc against kc's Analysis API (jvm/kc-aa in kotlin-compiler-go) and
+# the Analysis API 2.4.21 jar kc's jvm/aa-api builds. kc answers the
+# Analysis API session detekt's rules analyze in (kc/detekt.md).
 #
 #	kc/build.sh [test]
 #
@@ -26,14 +25,14 @@
 # stock findings mpp/known-*.txt lists.
 #
 # Only what detekt-cli runs is built: detekt-api, -core, -parser,
-# -psi-utils, -metrics, -tooling, -utils, the rule sets of detekt-rules, the
-# reports and the command line. detekt's Gradle build adds two things,
+# -psi-utils, -metrics, -suppressors, -tooling, -utils, the rule sets of
+# detekt-rules, the reports and the command line. detekt's Gradle build adds two things,
 # which build.sh does too: the Poko compiler plugin for detekt-api, and its
 # BuildConfig.
 set -euo pipefail
 
 KC_REPO=https://github.com/barteo/kotlin-compiler-go.git
-KC_COMMIT=e0dcc6abfaa23514d73b98efa4d5c9528d6fb6e2
+KC_COMMIT=0dd3a4d94a6e6457702fa2e60658aef9fae595d7
 MAVEN=${MAVEN_REPO:-https://repo1.maven.org/maven2}
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -98,21 +97,27 @@ jars() {
 	done
 	echo "$cp"
 }
-deps=$(jars org.jcommander:jcommander:1.85 org.snakeyaml:snakeyaml-engine:2.10 org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0 \
-	io.github.detekt.sarif4k:sarif4k-jvm:0.6.0 org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0 \
-	org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0)
+deps=$(jars com.github.ajalt.clikt:clikt-core-jvm:5.1.0 org.snakeyaml:snakeyaml-engine:3.2 \
+	org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0 io.github.detekt.sarif4k:sarif4k-jvm:0.8.0 \
+	org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0 org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0 \
+	org.jetbrains.kotlinx:kotlinx-serialization-json-io-jvm:1.13.0 org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.8.2 \
+	org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.8.2)
 poko=$(jars dev.drewhamilton.poko:poko-compiler-plugin:0.23.1 dev.drewhamilton.poko:poko-annotations-jvm:0.23.1)
 pokoPlugin=$out/m2/poko-compiler-plugin-0.23.1.jar
 pokoAnnotations=$out/m2/poko-annotations-jvm-0.23.1.jar
 
-# detekt's modules, in dependency order.
+# detekt's modules, in dependency order. detekt-report-complexity is only
+# on the class path the HTML and Markdown reports compile against, as in
+# detekt's Gradle build: it isn't in the jar.
 modules=(
-	detekt-utils detekt-parser detekt-psi-utils detekt-api detekt-tooling detekt-metrics detekt-core
+	detekt-utils detekt-parser detekt-psi-utils detekt-api detekt-tooling detekt-metrics detekt-suppressors detekt-core
 	detekt-rules-complexity detekt-rules-coroutines detekt-rules-comments detekt-rules-empty-blocks
-	detekt-rules-potential-bugs detekt-rules-exceptions detekt-rules-naming detekt-rules-performance detekt-rules-style
-	detekt-report-html detekt-report-markdown detekt-report-sarif detekt-report-checkstyle
+	detekt-rules-potential-bugs detekt-rules-exceptions detekt-rules-naming detekt-rules-performance
+	detekt-rules-standard-library detekt-rules-style
+	detekt-report-complexity detekt-report-html detekt-report-markdown detekt-report-sarif detekt-report-checkstyle
 	detekt-cli
 )
+compileOnly=" detekt-report-complexity "
 classes=$out/classes
 rm -rf "$classes" "$out/gen"
 mkdir -p "$classes"
@@ -141,9 +146,12 @@ for m in "${modules[@]}"; do
 	fi
 	echo "build.sh: $m" >&2
 	# kotlin-compiler 2.4.21 put the message collector key and the K1
-	# API that the psi utilities still use behind opt-ins.
+	# API that the psi utilities still use behind opt-ins, and marks
+	# experimental some of the PSI (KtResolvable) that 2.4.10, detekt's,
+	# doesn't.
 	kotlinc -cp "$cp" -d "$classes/$m" -module-name "$m" -jvm-target 17 -jvm-default=no-compatibility -nowarn \
 		-opt-in=org.jetbrains.kotlin.config.MessageCollectorAccess -opt-in=org.jetbrains.kotlin.K1Deprecation \
+		-opt-in=org.jetbrains.kotlin.psi.KtExperimentalApi \
 		"${extra[@]}" $srcs 2>&1 | grep -v '^warning' >&2 || true
 	[ -d "$classes/$m" ] && [ -n "$(find "$classes/$m" -name '*.class' -print -quit)" ] ||
 		{ echo "build.sh: $m doesn't compile" >&2; exit 1; }
@@ -156,11 +164,13 @@ jarRoot=$out/jar
 rm -rf "$jarRoot"
 mkdir -p "$jarRoot"
 for m in "${modules[@]}"; do
+	[[ $compileOnly == *" $m "* ]] && continue
 	cp -R "$classes/$m/." "$jarRoot/"
 done
 rm -rf "$jarRoot/META-INF/services"
 mkdir -p "$jarRoot/META-INF/services"
 for m in "${modules[@]}"; do
+	[[ $compileOnly == *" $m "* ]] && continue
 	if [ -d "$classes/$m/META-INF/services" ]; then
 		for f in "$classes/$m"/META-INF/services/*; do
 			cat "$f" >> "$jarRoot/META-INF/services/$(basename "$f")"

@@ -25,6 +25,7 @@ class SuppressionCacheSpec {
     }
 
     @Test
+    @Suppress("ExplicitGarbageCollectionCall") // The test is whether the file can be collected.
     fun `an analyzed file can be collected after its cache is dropped`() {
         val file = analyzeAndForget()
         var attempts = 0

@@ -37,7 +37,7 @@ internal class Lifecycle(
         // A session that reports its own errors (kc's) analyzes in the
         // background, and the rules that need no types run meanwhile
         // (Analyzer), so its errors aren't waited for here.
-        if (settings.spec.projectSpec.analysisMode == AnalysisMode.full && !settings.reportsOwnErrors) {
+        if (settings.spec.projectSpec.analysisMode == AnalysisMode.Full && !settings.reportsOwnErrors) {
             measure(Phase.ValidateClasspath) { validateClasspath(filesToAnalyze) }
         }
         val analysisMode = settings.spec.projectSpec.analysisMode

@@ -19,6 +19,7 @@ public abstract class dev/detekt/gradle/Detekt : org/gradle/api/tasks/SourceTask
 	public abstract fun getJdkHome ()Lorg/gradle/api/file/DirectoryProperty;
 	public abstract fun getJvmTarget ()Lorg/gradle/api/provider/Property;
 	public abstract fun getLanguageVersion ()Lorg/gradle/api/provider/Property;
+	public abstract fun getLibraries ()Lorg/gradle/api/file/ConfigurableFileCollection;
 	public abstract fun getMultiPlatformEnabled ()Lorg/gradle/api/provider/Property;
 	public abstract fun getNoJdk ()Lorg/gradle/api/provider/Property;
 	public abstract fun getOptIn ()Lorg/gradle/api/provider/ListProperty;
@@ -73,14 +74,12 @@ public abstract class dev/detekt/gradle/extensions/CustomDetektReport {
 	public fun toString ()Ljava/lang/String;
 }
 
-public class dev/detekt/gradle/extensions/DetektCompilerPluginReport {
-	public fun <init> (Ljava/lang/String;Lorg/gradle/api/model/ObjectFactory;)V
-	public final fun getDestination ()Lorg/gradle/api/file/RegularFileProperty;
-	public final fun getEnabled ()Lorg/gradle/api/provider/Property;
-	public final fun getName ()Ljava/lang/String;
+public abstract interface class dev/detekt/gradle/extensions/DetektDependencies : org/gradle/api/artifacts/dsl/Dependencies {
+	public abstract fun getPlugin ()Lorg/gradle/api/artifacts/dsl/DependencyCollector;
 }
 
 public abstract interface class dev/detekt/gradle/extensions/DetektExtension {
+	public fun dependencies (Lorg/gradle/api/Action;)V
 	public abstract fun getAllRules ()Lorg/gradle/api/provider/Property;
 	public abstract fun getAutoCorrect ()Lorg/gradle/api/provider/Property;
 	public abstract fun getBasePath ()Lorg/gradle/api/file/DirectoryProperty;
@@ -88,8 +87,8 @@ public abstract interface class dev/detekt/gradle/extensions/DetektExtension {
 	public abstract fun getBuildUponDefaultConfig ()Lorg/gradle/api/provider/Property;
 	public abstract fun getConfig ()Lorg/gradle/api/file/ConfigurableFileCollection;
 	public abstract fun getDebug ()Lorg/gradle/api/provider/Property;
+	public abstract fun getDependencies ()Ldev/detekt/gradle/extensions/DetektDependencies;
 	public abstract fun getDisableDefaultRuleSets ()Lorg/gradle/api/provider/Property;
-	public abstract fun getEnableCompilerPlugin ()Lorg/gradle/api/provider/Property;
 	public abstract fun getFailOnSeverity ()Lorg/gradle/api/provider/Property;
 	public abstract fun getIgnoreFailures ()Lorg/gradle/api/provider/Property;
 	public abstract fun getIgnoredBuildTypes ()Lorg/gradle/api/provider/ListProperty;
@@ -114,6 +113,7 @@ public final class dev/detekt/gradle/extensions/DetektReportType : java/lang/Enu
 	public static final field HTML Ldev/detekt/gradle/extensions/DetektReportType;
 	public static final field MARKDOWN Ldev/detekt/gradle/extensions/DetektReportType;
 	public static final field SARIF Ldev/detekt/gradle/extensions/DetektReportType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getExtension ()Ljava/lang/String;
 	public final fun getReportId ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Ldev/detekt/gradle/extensions/DetektReportType;
@@ -140,42 +140,15 @@ public final class dev/detekt/gradle/extensions/FailOnSeverity : java/lang/Enum 
 	public static final field Info Ldev/detekt/gradle/extensions/FailOnSeverity;
 	public static final field Never Ldev/detekt/gradle/extensions/FailOnSeverity;
 	public static final field Warning Ldev/detekt/gradle/extensions/FailOnSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/detekt/gradle/extensions/FailOnSeverity;
 	public static fun values ()[Ldev/detekt/gradle/extensions/FailOnSeverity;
-}
-
-public class dev/detekt/gradle/extensions/KotlinCompileTaskDetektExtension {
-	public fun <init> (Lorg/gradle/api/Project;)V
-	public final fun getAllRules ()Lorg/gradle/api/provider/Property;
-	public final fun getBaseline ()Lorg/gradle/api/file/RegularFileProperty;
-	public final fun getBuildUponDefaultConfig ()Lorg/gradle/api/provider/Property;
-	public final fun getCheckstyle ()Ldev/detekt/gradle/extensions/DetektCompilerPluginReport;
-	public final fun getConfig ()Lorg/gradle/api/file/ConfigurableFileCollection;
-	public final fun getDebug ()Lorg/gradle/api/provider/Property;
-	public final fun getDisableDefaultRuleSets ()Lorg/gradle/api/provider/Property;
-	public final fun getExcludes ()Lorg/gradle/api/provider/SetProperty;
-	public final fun getHtml ()Ldev/detekt/gradle/extensions/DetektCompilerPluginReport;
-	public final fun getParallel ()Lorg/gradle/api/provider/Property;
-	public final fun getReports ()Lorg/gradle/api/NamedDomainObjectContainer;
-	public final fun getSarif ()Ldev/detekt/gradle/extensions/DetektCompilerPluginReport;
-	public final fun isEnabled ()Lorg/gradle/api/provider/Property;
 }
 
 public final class dev/detekt/gradle/plugin/DetektBasePlugin : org/gradle/api/Plugin {
 	public fun <init> ()V
 	public synthetic fun apply (Ljava/lang/Object;)V
 	public fun apply (Lorg/gradle/api/Project;)V
-}
-
-public final class dev/detekt/gradle/plugin/DetektKotlinCompilerPlugin : org/jetbrains/kotlin/gradle/plugin/KotlinCompilerPluginSupportPlugin {
-	public fun <init> ()V
-	public synthetic fun apply (Ljava/lang/Object;)V
-	public fun apply (Lorg/gradle/api/Project;)V
-	public fun applyToCompilation (Lorg/jetbrains/kotlin/gradle/plugin/KotlinCompilation;)Lorg/gradle/api/provider/Provider;
-	public fun getCompilerPluginId ()Ljava/lang/String;
-	public fun getPluginArtifact ()Lorg/jetbrains/kotlin/gradle/plugin/SubpluginArtifact;
-	public fun getPluginArtifactForNative ()Lorg/jetbrains/kotlin/gradle/plugin/SubpluginArtifact;
-	public fun isApplicable (Lorg/jetbrains/kotlin/gradle/plugin/KotlinCompilation;)Z
 }
 
 public final class dev/detekt/gradle/plugin/DetektPlugin : org/gradle/api/Plugin {

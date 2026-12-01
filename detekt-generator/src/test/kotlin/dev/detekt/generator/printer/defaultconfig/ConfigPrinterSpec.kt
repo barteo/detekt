@@ -34,21 +34,10 @@ class ConfigPrinterSpec {
                 active: false
               NoUnitKeyword:
                 active: true
-                autoCorrect: true
 
         """.trimIndent()
 
         assertThat(yamlString).endsWith(expectedRulePart)
-    }
-
-    @Test
-    fun `prints default config configuration`() {
-        assertThat(yamlString).contains("config:")
-    }
-
-    @Test
-    fun `prints default processor configuration`() {
-        assertThat(yamlString).contains("processors:")
     }
 
     @Test

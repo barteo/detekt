@@ -10,14 +10,19 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
+import dev.detekt.psi.isActual
 import dev.detekt.psi.isLateinit
 import dev.detekt.psi.isOverride
+import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.components.resolveToCall
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSymbol
 import org.jetbrains.kotlin.analysis.api.resolution.singleVariableAccessCall
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.analysis.api.symbols.symbol
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtBlockExpression
@@ -95,19 +100,26 @@ class VarCouldBeVal(config: Config) :
         private val assignments = mutableMapOf<String, MutableSet<KtExpression>>()
         private val escapeCandidates = mutableMapOf<KaSymbol, List<KtProperty>>()
 
-        context(session: KaSession)
+        context(_: KaSession)
         fun getNonReAssignedDeclarations(): List<KtNamedDeclaration> =
             declarationCandidates.filterNot { it.hasAssignments() }
 
-        context(session: KaSession)
+        @OptIn(KaContextParameterApi::class)
+        context(_: KaSession)
         private fun KtNamedDeclaration.hasAssignments(): Boolean {
             val declarationName = nameAsSafeName.toString()
             val assignments = assignments[declarationName]
             if (assignments.isNullOrEmpty()) return false
-            with(session) {
-                val declarationSymbol = symbol
-                return assignments.any {
-                    it.resolveToCall()?.singleVariableAccessCall()?.symbol == declarationSymbol
+            val declarationSymbol = symbol
+            return assignments.any { assignment ->
+                val assignedSymbol = assignment.resolveToCall()?.singleVariableAccessCall()?.symbol
+                if (assignedSymbol != null) {
+                    assignedSymbol == declarationSymbol
+                } else {
+                    // The analysis API fails to resolve the assignment when a private property is declared in
+                    // an `actual` class that has a same-named `expect` declaration in the same file (KMP).
+                    // Fall back to a name-based match so the property is not wrongly reported as could-be-val.
+                    containingClassOrObject?.isActual() == true
                 }
             }
         }
@@ -152,7 +164,8 @@ class VarCouldBeVal(config: Config) :
                 val expressionRight = expression.right
                 if (expressionRight != null) {
                     analyze(expression) {
-                        val symbol = (expression.left as? KtNameReferenceExpression)?.mainReference?.resolveToSymbol()
+                        @OptIn(KaExperimentalApi::class)
+                        val symbol = (expression.left as? KtNameReferenceExpression)?.resolveSymbol()
                         if (symbol != null) {
                             evaluateAssignmentExpression(symbol, expressionRight)
                         }
@@ -189,7 +202,9 @@ class VarCouldBeVal(config: Config) :
             }
         }
 
-        private fun KaSession.evaluateReturnExpression(returnedExpression: KtExpression) {
+        @OptIn(KaContextParameterApi::class)
+        context(_: KaSession)
+        private fun evaluateReturnExpression(returnedExpression: KtExpression) {
             when (returnedExpression) {
                 is KtObjectLiteralExpression -> {
                     returnedExpression.collectDescendantsOfType<KtProperty> {
@@ -198,7 +213,8 @@ class VarCouldBeVal(config: Config) :
                 }
 
                 is KtNameReferenceExpression -> {
-                    returnedExpression.mainReference.resolveToSymbol()?.let {
+                    @OptIn(KaExperimentalApi::class)
+                    returnedExpression.resolveSymbol()?.let {
                         escapeCandidates[it]?.forEach(declarationCandidates::remove)
                     }
                 }

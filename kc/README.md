@@ -1,7 +1,7 @@
 # detekt on kc
 
-This branch (`kc-analysis-api`) is detekt's tag `v2.0.0-alpha.6` plus kc's
-changes to it, one commit each, and the commits adding this directory. With
+This branch (`kc-analysis-api`) is detekt's `main` plus kc's changes to it,
+and the commits adding this directory. With
 the changes, detekt-cli analyzes on
 [kc](https://github.com/barteo/kotlin-compiler-go)'s Analysis API session
 (`jvm/kc-aa`'s `KcStandalone`) instead of the Analysis API's standalone one.
@@ -33,6 +33,65 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
 - `KC_DETEKT_OUT` puts the build somewhere other than `kc/build`. kc's
   `jvm/detekt/build.sh` uses it to build this branch at a pinned commit into
   its own tree, for its CI.
+
+## Gradle build
+
+detekt's Gradle build depends on kc's published artifacts
+(kotlin-compiler-go's `jvm/publish`) instead of JetBrains' Analysis API:
+
+- `detekt-kotlin-analysis-api` is `io.github.barteo.kc:kc-aa` (version `kc`
+  in `gradle/libs.versions.toml`), which brings `kc-aa-api`, the Analysis API
+  2.4.21, and `kotlin-compiler` 2.4.21. It brings libkc's natives jar for the
+  host at runtime; `-Pkc.natives=linux-x86_64,macos-aarch64,...` names other
+  platforms. `detekt-kotlin-analysis-api-standalone` is gone, and so is the
+  JetBrains repository.
+- The tests analyze on kc too: `KotlinAnalysisApiEngine` (detekt-test-utils)
+  writes each snippet to a directory of its own and opens a `KcStandalone`
+  session over it. `KtTestCompiler` and the documentation generator need only
+  PSI; they take their project from a session without sources.
+- Kotlin is 2.4.21 throughout, and `module.gradle.kts` passes the opt-ins
+  `build.sh` passes.
+- Until kc is released, Gradle finds its artifacts in `~/.m2`, as kc's
+  `jvm/kc-aa/package.sh` and `gradle -p jvm/publish publishToMavenLocal` put
+  them there (`KC_VERSION=<version>` for the version `libs.versions.toml`
+  names). In CI, `.github/actions/kc-maven-local` does that at `KC_COMMIT`,
+  cached by commit and version, in every job that runs detekt's Gradle build;
+  `windows-latest` is out of the matrix meanwhile, as kc builds its jars on
+  Linux and macOS only.
+
+### The tests on kc
+
+`./gradlew test` on kc (kc's main at #250 with #242, and the change of
+#252, which gives the IntelliJ environment only directories and Java files
+as Java source roots; barteo/kotlin-compiler-go): 7,807 tests, 163 fail, all but one in the rule
+sets. Run with `-Dkc.strict=true` (through `JAVA_TOOL_OPTIONS`), a member kc
+doesn't answer throws, which names it:
+
+| Unanswered member | Failing tests |
+| --- | --- |
+| `defaultType` of a type alias symbol | 14 (SuspendFunSwallowedCancellation, InstanceOfCheckForException) |
+| `getApplicableAnnotationTargets(KaClassSymbol)` | 8 (CollapseAnnotationUseSiteTargets) |
+| library `KaKotlinPropertySymbol.isVal` | 7 (ForbiddenMethodCall) |
+| library `KaValueParameterSymbol.hasDefaultValue` | 5 (ExplicitCollectionElementAccessMethod) |
+| `resolveCall(KtPropertyDelegate)` | 4 (CanBeNonNullable) |
+| `expectedType` | 2 (SuspendFunSwallowedCancellation) |
+| `computeMissingCases(KtWhenExpression)` | 1 (OptionalUnit) |
+
+The other 121 get an answer that differs from stock's, most in
+IgnoredJavaDefaultMethod (16), UnnecessaryCompanionObjectAccess (10),
+UnnecessaryInnerClass (8), NullCheckOnMutableProperty (8),
+UnnecessaryFullyQualifiedName, LeakingSessionBoundType, UnnecessaryApply and
+MapGetWithNotNullAssertionOperator (6 each). Outside the rule sets,
+`KotlinAnalysisApiEngineTest` expects an error under explicit API mode,
+which kc doesn't check.
+
+What kc needs besides:
+
+- **PSI mutation.** Kotlin PSI 2.4.21's own mutations (`addAnnotationEntry`,
+  `delete` and others) throw without a `KtPsiMutationService`, which nothing
+  in kotlin-compiler 2.4.21 implements (Kotlin's main falls back to plain
+  PSI changes). detekt's rules don't use them, but a custom rule that
+  corrects code with them fails on kc.
 
 ## Running
 
@@ -101,10 +160,9 @@ and the differences that remain.
 
 ## The changes
 
-They are this branch's commits on top of the tag, numbered `0001`–`0010` here
-in their order. `0001`–`0008` come before the commits adding `kc/`, the
-others after them. Each commit's message says
-why it's needed.
+They are this branch's commits on top of the tag, numbered `0001`–`0009` here
+in their order. `0001`–`0008` come before the commits adding `kc/`, `0009`
+after them. Each commit's message says why it's needed.
 
 - `0001` replaces detekt's `buildStandaloneAnalysisAPISession` with
   `KcStandalone.open`. It passes the module's source roots, class path,
@@ -134,8 +192,6 @@ why it's needed.
 - `0009` passes the module's multiplatform fragments, `-Ddetekt.fragments`,
   to the session and to the early check, and adds `-Xmulti-platform` when
   there are any.
-- `0010` gives the early check the JVM target the session opens with. Without
-  it, the session never took the check over and checked the module again.
 
 ## Changing detekt on kc
 

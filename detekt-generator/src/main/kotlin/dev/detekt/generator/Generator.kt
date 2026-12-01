@@ -1,81 +1,53 @@
 package dev.detekt.generator
 
+import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.psi.PsiManager
 import dev.detekt.generator.collection.DetektCollector
-import org.jetbrains.kotlin.analysis.api.standalone.buildStandaloneAnalysisAPISession
-import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
-import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
+import io.github.barteo.kc.aa.KcModuleConfig
+import io.github.barteo.kc.aa.KcStandalone
 import org.jetbrains.kotlin.psi.KtFile
 import java.io.PrintStream
 import java.nio.file.Path
-import kotlin.io.path.Path
+import kotlin.io.path.extension
 import kotlin.time.measureTime
 
 class Generator(
     private val inputPaths: List<Path>,
-    private val textReplacements: Map<String, String>,
     documentationPath: Path?,
     configPath: Path?,
-    private val outPrinter: PrintStream = System.out,
+    private val outPrinter: PrintStream,
 ) {
-    private val collector = DetektCollector(textReplacements)
-    private val printer = DetektPrinter(documentationPath, configPath)
+    private val collector = DetektCollector()
+    private val printer = DetektPrinter(documentationPath, configPath, outPrinter)
 
     fun execute() {
         val time = measureTime {
-            val session = buildStandaloneAnalysisAPISession {
-                buildKtModuleProvider {
-                    val targetPlatform = JvmPlatforms.defaultJvmPlatform
-                    platform = targetPlatform
-                    addModule(
-                        buildKtSourceModule {
-                            addSourceRoots(inputPaths)
-                            platform = targetPlatform
-                            moduleName = "source"
-                        }
-                    )
-                }
+            // The collector reads the rules' PSI only, without types: the files' PSI in the project of a kc
+            // session without sources, which checks nothing.
+            val disposable = Disposer.newDisposable()
+            try {
+                val session = KcStandalone.open(
+                    disposable,
+                    KcModuleConfig(moduleName = "source", sourceRoots = emptyList())
+                )
+                val psiManager = PsiManager.getInstance(session.project)
+                val fileManager = VirtualFileManager.getInstance()
+                inputPaths.asSequence()
+                    .flatMap { root -> root.toFile().walkTopDown().filter { it.isFile }.map { it.toPath() } }
+                    .filter { it.extension == "kt" }
+                    .map { it.toAbsolutePath().normalize() }
+                    .distinct()
+                    .sorted()
+                    .mapNotNull { fileManager.findFileByNioPath(it)?.let(psiManager::findFile) as? KtFile }
+                    .forEach(collector::visit)
+            } finally {
+                Disposer.dispose(disposable)
             }
-
-            val ktFiles = session.modulesWithFiles.values.flatten().map { it as KtFile }
-
-            ktFiles.forEach(collector::visit)
 
             printer.print(collector.items)
         }
 
         outPrinter.println("\nGenerated all detekt documentation in $time.")
-    }
-
-    fun executeCustomRuleConfig() {
-        val time = measureTime {
-            val session = buildStandaloneAnalysisAPISession {
-                buildKtModuleProvider {
-                    val targetPlatform = JvmPlatforms.defaultJvmPlatform
-                    platform = targetPlatform
-                    inputPaths.forEach {
-                        addModule(
-                            buildKtSourceModule {
-                                addSourceRoot(it.resolve("src/main/kotlin/"))
-                                platform = targetPlatform
-                                moduleName = it.toString()
-                            }
-                        )
-                    }
-                }
-            }
-
-            session.modulesWithFiles.forEach { (sourceModule, files) ->
-                val collector = DetektCollector(textReplacements)
-                files.forEach { file ->
-                    collector.visit(file as KtFile)
-                }
-                printer.printCustomRuleConfig(
-                    collector.items,
-                    Path(sourceModule.name).resolve("src/main/resources/config/")
-                )
-            }
-        }
-
-        outPrinter.println("\nGenerated custom rules config in $time.")
     }
 }

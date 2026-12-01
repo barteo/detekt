@@ -2,11 +2,13 @@
 # vs-stock.sh times stock detekt-cli with --parallel against detekt on kc
 # (kc/run.sh, which adds --parallel and a class-data sharing archive, on
 # what kc/build.sh built into $KC_DETEKT_OUT), round robin, and prints each
-# one's median and minimum wall time, the speedup of the medians and
-# whether kc's findings were the same in every run. It writes the findings
-# of each one's first run, one "file:line:column rule" per line, into
-# out-dir's stock.txt and kc.txt, and those only one of them has into
-# only-stock.txt and only-kc.txt.
+# one's median and minimum wall time, its median peak memory (the JVM
+# process's maximum resident set, which for kc includes the Go runtime's
+# heap in it), the speedup of the medians and whether kc's findings were
+# the same in every run. It writes the findings of each one's first run,
+# one "file:line:column rule" per line, into out-dir's stock.txt and
+# kc.txt, and those only one of them has into only-stock.txt and
+# only-kc.txt.
 #
 #	STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- detekt arguments
 #
@@ -43,16 +45,30 @@ if [ -n "${STOCK_FRAGMENTS:-}" ]; then
 	export KC_JAVA_OPTS="-Ddetekt.fragments=$STOCK_FRAGMENTS ${KC_JAVA_OPTS:-}"
 fi
 
+# measure LOG COMMAND... runs COMMAND with its output in LOG.out and
+# LOG.err, and writes its wall time in milliseconds to LOG.ms and its peak
+# resident set in kilobytes to LOG.kb: the largest of its processes', which
+# is the JVM's (run.sh execs java).
+measure() {
+	python3 -c 'import resource, subprocess, sys, time
+log = sys.argv[1]
+with open(log + ".out", "w") as out, open(log + ".err", "w") as err:
+    start = time.monotonic()
+    subprocess.call(sys.argv[2:], stdout=out, stderr=err)
+    ms = (time.monotonic() - start) * 1000
+kb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+if sys.platform == "darwin":
+    kb //= 1024  # bytes there
+open(log + ".ms", "w").write("%d\n" % ms)
+open(log + ".kb", "w").write("%d\n" % kb)' "$@"
+}
 run() { # name index
-	local log=$out/$1.$2 start end
-	start=$(date +%s%N)
+	local log=$out/$1.$2
 	if [ "$1" = stock ]; then
-		"$java_home/bin/java" -Xss8m "${stock_cmd[@]}" --parallel "${args[@]}" -r "checkstyle:$log.xml" >"$log.out" 2>"$log.err" || true
+		measure "$log" "$java_home/bin/java" -Xss8m "${stock_cmd[@]}" --parallel "${args[@]}" -r "checkstyle:$log.xml"
 	else
-		"$here/../run.sh" "${args[@]}" -r "checkstyle:$log.xml" >"$log.out" 2>"$log.err" || true
+		measure "$log" "$here/../run.sh" "${args[@]}" -r "checkstyle:$log.xml"
 	fi
-	end=$(date +%s%N)
-	echo $(((end - start) / 1000000)) >"$log.ms"
 }
 args=("$@")
 
@@ -81,10 +97,13 @@ same=yes
 for i in $(seq 1 "$runs"); do
 	findings "$out/kc.$i.xml" | cmp -s - "$out/kc.txt" || same="NO (run $i)"
 done
+mem() { # name → median peak resident set in MB
+	cat "$out/$1".[0-9]*.kb | sort -n | awk '{a[NR] = $1} END {printf "%.0f", a[int((NR + 1) / 2)] / 1024}'
+}
 read -r sm smin smax <<<"$(stat stock)"
 read -r km kmin kmax <<<"$(stat kc)"
-printf '%-6s %8s %8s %8s %s\n' "" median min max findings
-printf '%-6s %7ss %7ss %7ss %d\n' stock "$sm" "$smin" "$smax" "$(wc -l <"$out/stock.txt")"
-printf '%-6s %7ss %7ss %7ss %d, the same in every run: %s, matching stock: %d\n' kc "$km" "$kmin" "$kmax" \
-	"$(wc -l <"$out/kc.txt")" "$same" "$(comm -12 "$out/kc.txt" "$out/stock.txt" | wc -l)"
+printf '%-6s %8s %8s %8s %9s %s\n' "" median min max "peak RSS" findings
+printf '%-6s %7ss %7ss %7ss %6s MB %d\n' stock "$sm" "$smin" "$smax" "$(mem stock)" "$(wc -l <"$out/stock.txt")"
+printf '%-6s %7ss %7ss %7ss %6s MB %d, the same in every run: %s, matching stock: %d\n' kc "$km" "$kmin" "$kmax" \
+	"$(mem kc)" "$(wc -l <"$out/kc.txt")" "$same" "$(comm -12 "$out/kc.txt" "$out/stock.txt" | wc -l)"
 python3 -c 'import sys; print("speedup %.2fx" % (float(sys.argv[1]) / float(sys.argv[2])))' "$sm" "$km"
