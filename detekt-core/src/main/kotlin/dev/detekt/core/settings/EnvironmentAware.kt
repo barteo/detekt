@@ -9,6 +9,7 @@ import dev.detekt.parser.DetektPomModel
 import dev.detekt.tooling.api.spec.CompilerSpec
 import dev.detekt.tooling.api.spec.LoggingSpec
 import dev.detekt.tooling.api.spec.ProjectSpec
+import io.github.barteo.kc.aa.KcFragment
 import io.github.barteo.kc.aa.KcModuleConfig
 import io.github.barteo.kc.aa.KcStandalone
 import org.jetbrains.kotlin.cli.common.config.kotlinSourceRoots
@@ -44,6 +45,12 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
 
     private val printStream = if (loggingSpec.debug) loggingSpec.errorChannel.asPrintStream() else NullPrintStream
 
+    // -Ddetekt.fragments=common=DIR;jvm=DIR:common: the module's
+    // multiplatform fragments, each one's root and those it refines, which
+    // kc checks as K2 checks each fragment. Without them, the module is one
+    // platform compilation, as stock detekt-cli analyzes it.
+    private val fragments = KcFragment.parse(System.getProperty("detekt.fragments"))
+
     private val configuration: CompilerConfiguration = createCompilerConfiguration(
         projectSpec.inputPaths.toList(),
         compilerSpec.classpath,
@@ -51,7 +58,7 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
         compilerSpec.languageVersion,
         compilerSpec.jvmTarget,
         compilerSpec.jdkHome,
-        compilerSpec.freeCompilerArgs,
+        if (fragments.isEmpty()) compilerSpec.freeCompilerArgs else compilerSpec.freeCompilerArgs + "-Xmulti-platform",
         printStream,
     )
 
@@ -88,6 +95,7 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
                 jvmTarget = configuration.jvmTarget?.description,
                 optIns = languageVersionSettings.getFlag(AnalysisFlags.optIn),
                 languageVersionSettings = languageVersionSettings,
+                fragments = fragments,
             ),
         )
 

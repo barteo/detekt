@@ -9,6 +9,7 @@ import dev.detekt.tooling.api.UnexpectedError
 import dev.detekt.tooling.api.spec.ProcessingSpec
 import dev.detekt.tooling.api.AnalysisMode
 import dev.detekt.tooling.internal.NotApiButProbablyUsedByUsers
+import io.github.barteo.kc.aa.KcFragment
 import io.github.barteo.kc.aa.KcModuleConfig
 import io.github.barteo.kc.aa.KcStandalone
 import java.io.File
@@ -70,6 +71,7 @@ private fun prestartKc(spec: ProcessingSpec) {
             friends = friends,
             jdkHome = spec.compilerSpec.jdkHome?.toFile(),
             optIns = optIns,
+            fragments = KcFragment.parse(System.getProperty("detekt.fragments")),
         ),
     )
 }
