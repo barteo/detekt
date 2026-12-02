@@ -17,15 +17,17 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
 
 ## Build
 
-- **`build.sh`** compiles the modules detekt-cli runs with kotlinc 2.4.21, one
-  at a time, against kc's Analysis API 2.4.21 jar (kc's `jvm/aa-api`) and
+- **`build.sh`** compiles the modules detekt-cli runs with kotlinc 2.5.0-RC2,
+  one at a time, against kc's Analysis API 2.5.0-RC2 jar (kc's `jvm/aa-api`) and
   `kc-aa.jar`. The modules are the API, core, parser, psi utilities, metrics,
   tooling, utils, the rule sets, the reports and the command line.
 - No Gradle is involved. It does two things detekt's Gradle build does:
   - It writes detekt-api's `BuildConfig`.
   - It runs the Poko compiler plugin on detekt-api.
-- Kotlin 2.4.21 puts two compiler APIs detekt uses behind opt-ins, so the
-  build passes those `-opt-in`s.
+- Kotlin 2.5.0-RC2 puts two compiler APIs detekt uses behind opt-ins, so the
+  build passes those `-opt-in`s. Its PSI makes `KtElement.reference` a
+  deprecation error: the three style rules that use it suppress
+  `DEPRECATION_ERROR` too.
 - **kc:** `build.sh` takes it from `KC_SRC`, as it is. Without `KC_SRC`, it
   checks out `KC_COMMIT` (pinned in `build.sh`) into `build/kc`. kc's
   `jvm/kc-aa/build.sh` builds `kc-aa.jar` and `libkc.so` there, which needs
