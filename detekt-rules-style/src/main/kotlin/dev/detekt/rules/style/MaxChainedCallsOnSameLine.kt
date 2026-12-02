@@ -84,7 +84,7 @@ class MaxChainedCallsOnSameLine(config: Config) :
         if (selectorOrThis !is KtReferenceExpression) return false
         return analyze(selectorOrThis) {
             @OptIn(KaImplementationDetail::class)
-            @Suppress("DEPRECATION", "DEPRECATION_ERROR")
+            @Suppress("DEPRECATION")
             val symbol = (selectorOrThis.reference as? KtSimpleNameReference)?.resolveToSymbol()
             symbol is KaPackageSymbol || symbol is KaClassSymbol
         }

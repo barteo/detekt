@@ -128,7 +128,7 @@ class UnnecessaryFullyQualifiedName(config: Config) :
 
         analyze(type) {
             @OptIn(KaImplementationDetail::class)
-            @Suppress("DEPRECATION", "DEPRECATION_ERROR")
+            @Suppress("DEPRECATION")
             val resolvedSymbol = (type.referenceExpression?.reference as? KtSimpleNameReference)
                 ?.resolveToSymbol()
                 ?: return
