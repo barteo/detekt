@@ -21,8 +21,6 @@ dependencies {
     implementation(projects.detektApi)
     implementation(projects.detektTooling)
     implementation(projects.detektUtils)
-    // KcStandalone.prestart, before detekt-core reads its configuration (Runner)
-    implementation(projects.detektKotlinAnalysisApi)
     implementation(libs.kotlin.compiler) {
         version {
             strictly(libs.versions.kotlin.analysisApi.get())
