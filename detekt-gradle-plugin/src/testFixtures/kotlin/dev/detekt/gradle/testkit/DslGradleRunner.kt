@@ -11,7 +11,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @Suppress("TooManyFunctions", "ClassOrdering")
 class DslGradleRunner
@@ -211,7 +211,9 @@ constructor(
         private const val DETEKT_TASK = "detekt"
 
         private val AWAIT_DAEMONS_REGISTERED = AtomicBoolean(false)
-        private val DAEMON_EXIT_TIMEOUT = 1.minutes
+
+        // Below the 60 seconds Develocity's test launcher gives a test JVM to exit.
+        private val DAEMON_EXIT_TIMEOUT = 30.seconds
 
         /**
          * The JaCoCo agent in the TestKit-spawned Gradle daemons writes their coverage to the functional test task's
@@ -219,17 +221,28 @@ constructor(
          * shutdown hook of the test JVM and doesn't wait for them, so a daemon may still be writing the file once the
          * test JVM is gone and Gradle reads the file to snapshot the task's outputs. On Windows, where the lock keeps
          * other processes from reading the file, that fails the task. This runs as a shutdown hook alongside
-         * TestKit's: it keeps the test JVM alive until its child processes, the daemons, have exited.
+         * TestKit's: it keeps the test JVM alive until its Java child processes, the daemons, have exited. Other
+         * children, such as the console host Windows gives the test JVM, live as long as it does.
          */
         private fun awaitDaemons() {
             val deadline = System.nanoTime() + DAEMON_EXIT_TIMEOUT.inWholeNanoseconds
-            for (process in ProcessHandle.current().children().toList()) {
+            val children = ProcessHandle.current().children().toList()
+            val daemons = children.filter { child ->
+                child.info().command().map { File(it).name.startsWith("java") }.orElse(false)
+            }
+            for (daemon in daemons) {
                 try {
-                    process.onExit().get((deadline - System.nanoTime()).coerceAtLeast(0), TimeUnit.NANOSECONDS)
+                    daemon.onExit().get((deadline - System.nanoTime()).coerceAtLeast(0), TimeUnit.NANOSECONDS)
                 } catch (_: TimeoutException) {
-                    System.err.println("DslGradleRunner: process ${process.pid()} didn't exit in $DAEMON_EXIT_TIMEOUT")
+                    // reported below
                 }
             }
+            if (daemons.any(ProcessHandle::isAlive)) {
+                System.err.println("DslGradleRunner: TestKit daemons still running after $DAEMON_EXIT_TIMEOUT:")
+                children.forEach { System.err.println("  ${it.pid()} alive=${it.isAlive} ${it.command()}") }
+            }
         }
+
+        private fun ProcessHandle.command(): String = info().commandLine().or { info().command() }.orElse("?")
     }
 }
