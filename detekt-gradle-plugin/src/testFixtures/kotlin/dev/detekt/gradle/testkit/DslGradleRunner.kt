@@ -8,6 +8,10 @@ import org.intellij.lang.annotations.Language
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.minutes
 
 @Suppress("TooManyFunctions", "ClassOrdering")
 class DslGradleRunner
@@ -174,6 +178,9 @@ constructor(
         val agentJar = System.getProperty("jacoco.agent.jar")
         val destFile = System.getProperty("jacoco.agent.destfile")
         if (agentJar == null || destFile == null) return null
+        if (AWAIT_DAEMONS_REGISTERED.compareAndSet(false, true)) {
+            Runtime.getRuntime().addShutdownHook(Thread(::awaitDaemons, "testkit-daemons-exit"))
+        }
         return "-javaagent:$agentJar=destfile=$destFile"
     }
 
@@ -202,5 +209,27 @@ constructor(
     companion object {
         private const val SETTINGS_FILENAME = "settings.gradle"
         private const val DETEKT_TASK = "detekt"
+
+        private val AWAIT_DAEMONS_REGISTERED = AtomicBoolean(false)
+        private val DAEMON_EXIT_TIMEOUT = 1.minutes
+
+        /**
+         * The JaCoCo agent in the TestKit-spawned Gradle daemons writes their coverage to the functional test task's
+         * execution data file when they exit, holding a lock on it while it writes. TestKit stops the daemons from a
+         * shutdown hook of the test JVM and doesn't wait for them, so a daemon may still be writing the file once the
+         * test JVM is gone and Gradle reads the file to snapshot the task's outputs. On Windows, where the lock keeps
+         * other processes from reading the file, that fails the task. This runs as a shutdown hook alongside
+         * TestKit's: it keeps the test JVM alive until its child processes, the daemons, have exited.
+         */
+        private fun awaitDaemons() {
+            val deadline = System.nanoTime() + DAEMON_EXIT_TIMEOUT.inWholeNanoseconds
+            for (process in ProcessHandle.current().children().toList()) {
+                try {
+                    process.onExit().get((deadline - System.nanoTime()).coerceAtLeast(0), TimeUnit.NANOSECONDS)
+                } catch (_: TimeoutException) {
+                    System.err.println("DslGradleRunner: process ${process.pid()} didn't exit in $DAEMON_EXIT_TIMEOUT")
+                }
+            }
+        }
     }
 }
