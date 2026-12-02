@@ -10,6 +10,13 @@ val aaDependencies = configurations.resolvable("aaDependencies") {
     extendsFrom(aaDependency)
 }
 
+// kotlin-compiler 2.4.21 no longer bundles the decompiler that the standalone session uses for class files.
+// kotlin-compiler-common-for-ide holds it, along with the compiler's own classes: only its packages are taken.
+val decompilerDependency = configurations.dependencyScope("decompilerDependency")
+val decompilerDependencies = configurations.resolvable("decompilerDependencies") {
+    extendsFrom(decompilerDependency)
+}
+
 dependencies {
     // Exclude transitive dependencies due to https://youtrack.jetbrains.com/issue/KT-61639
     aaDependency(libs.kotlin.analysisApi) { isTransitive = false }
@@ -19,6 +26,7 @@ dependencies {
     aaDependency(libs.kotlin.analysisApiPlatformInterface) { isTransitive = false }
     aaDependency(libs.kotlin.lowLevelApiFir) { isTransitive = false }
     aaDependency(libs.kotlin.symbolLightClasses) { isTransitive = false }
+    decompilerDependency(libs.kotlin.compilerCommonForIde) { isTransitive = false }
     runtimeOnly(libs.caffeine) {
         attributes {
             // https://github.com/ben-manes/caffeine/issues/716
@@ -51,6 +59,9 @@ configurations.apiElements {
 tasks.shadowJar {
     archiveClassifier = ""
     configurations = aaDependencies.map { listOf(it) }
+    from(decompilerDependencies.map { it.files.map(::zipTree) }) {
+        include("org/jetbrains/kotlin/analysis/decompiled/**", "org/jetbrains/kotlin/analysis/decompiler/**")
+    }
     @Suppress("DEPRECATION") // This flag will be disabled and removed in the next major version of Shadow.
     enableKotlinModuleRemapping = false
 }
