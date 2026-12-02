@@ -196,7 +196,7 @@ class UnusedImport(config: Config) :
         @OptIn(KaImplementationDetail::class)
         private fun KtReferenceExpression.fqNamesOrEmpty(): Set<FqName> =
             analyze(this) {
-                @Suppress("DEPRECATION")
+                @Suppress("DEPRECATION", "DEPRECATION_ERROR")
                 // Replace with 'resolveSymbol()?.fqNamesForImport.orEmpty()` when it starts working in a future Kotlin/AA release
                 (this@fqNamesOrEmpty.reference as? KtSimpleNameReference)
                     ?.resolveToSymbol()
