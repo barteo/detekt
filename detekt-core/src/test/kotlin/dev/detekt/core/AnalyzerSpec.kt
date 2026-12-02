@@ -11,6 +11,7 @@ import dev.detekt.api.Entity
 import dev.detekt.api.FileProcessListener
 import dev.detekt.api.Finding
 import dev.detekt.api.Issue
+import dev.detekt.api.Location
 import dev.detekt.api.Rule
 import dev.detekt.api.RuleInstance
 import dev.detekt.api.RuleSetId
@@ -18,6 +19,8 @@ import dev.detekt.api.Severity
 import dev.detekt.api.SourceLocation
 import dev.detekt.api.TextLocation
 import dev.detekt.api.config
+import dev.detekt.test.junit.KotlinAnalysisApiEngineTest
+import dev.detekt.test.utils.KotlinAnalysisApiEngine
 import dev.detekt.test.utils.compileContentForTest
 import dev.detekt.test.utils.compileForTest
 import dev.detekt.test.utils.resourceAsPath
@@ -39,6 +42,7 @@ import java.net.URI
 import java.nio.file.Path
 import java.util.concurrent.CompletionException
 import kotlin.io.path.Path
+import kotlin.io.path.absolute
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
 
@@ -66,6 +70,32 @@ class AnalyzerSpec {
 
             assertThatThrownBy { settings.use { analyzer.run(listOf(compileForTest(testFile))) } }
                 .isInstanceOf(IllegalStateException::class.java)
+        }
+
+        @Test
+        fun `exception message contains the exception type`() {
+            val testFile = path.resolve("Test.kt")
+            val settings = createProcessingSettings()
+            val analyzer = Analyzer(
+                settings,
+                createRuleDescriptor(
+                    ::FaultyRuleWithLinkageError,
+                    """
+                        custom:
+                          FaultyRuleWithLinkageError:
+                            active: true
+                    """.trimIndent()
+                        .toConfig("custom", "FaultyRuleWithLinkageError"),
+                )
+            )
+
+            assertThatThrownBy { settings.use { analyzer.run(listOf(compileForTest(testFile))) } }
+                .isInstanceOf(IllegalStateException::class.java)
+                .hasMessageContaining("The original exception type was: ${NoSuchMethodError::class.java.name}")
+                .hasMessageContaining(
+                    "The original exception message was: java.lang.Object " +
+                        "dev.detekt.api.Config.valueOrNull(java.lang.String)"
+                )
         }
 
         @Test
@@ -449,6 +479,61 @@ class AnalyzerSpec {
             assertThat(findings.map { it.ruleInstance.id }).containsExactly("ReportFunctions")
         }
     }
+
+    // https://github.com/detekt/detekt/issues/9297
+    @Nested
+    @KotlinAnalysisApiEngineTest
+    inner class `Findings reported on a copy of the file`(private val analysisApiEngine: KotlinAnalysisApiEngine) {
+        private val code = """
+            package foo
+
+            annotation class Preview
+
+            @Preview
+            fun ignored(parameter: String) = Unit
+
+            fun reported(parameter: String) = Unit
+        """.trimIndent()
+
+        @Test
+        fun `are filtered by ignoreAnnotated with full analysis`() {
+            val findings = createProcessingSettings().use { settings ->
+                Analyzer(
+                    settings,
+                    createRuleDescriptor(
+                        ::ReportOnFileCopy,
+                        """
+                            custom:
+                              ReportOnFileCopy:
+                                active: true
+                                ignoreAnnotated: ["Preview"]
+                        """.trimIndent()
+                            .toConfig("custom", "ReportOnFileCopy")
+                    ),
+                    analysisMode = AnalysisMode.Full,
+                )
+                    .run(listOf(analysisApiEngine.compile(code)))
+            }
+            assertThat(findings.map { it.entity.signature }).hasSize(1).allMatch { "reported" in it }
+        }
+    }
+}
+
+/**
+ * Reports every function on a non-analysed copy of the file, like the ktlint wrapper does.
+ */
+private class ReportOnFileCopy(config: Config) : Rule(config, "TestDescription") {
+    override fun visitKtFile(file: KtFile) {
+        val copy = KtPsiFactory(file.project).createPhysicalFile(file.name, file.text)
+        // Like the ktlint wrapper, report the location with the path of the analysed file. `Path("/").absolute()`
+        // keeps that path absolute on Windows too, so that it can be relativized against the base path.
+        val path = Path("/").absolute().resolve(file.name)
+        copy.declarations.filterIsInstance<KtNamedFunction>().forEach {
+            val location = Location.from(it)
+            val entity = Entity.from(it, Location(location.source, location.endSource, location.text, path))
+            report(Finding(entity, description))
+        }
+    }
 }
 
 /**
@@ -522,6 +607,15 @@ private open class MaxLineLength(config: Config) : Rule(config, "TestDescription
 private class FaultyRule(config: Config) : Rule(config, "") {
     override fun visitKtFile(file: KtFile): Unit =
         throw object : IllegalStateException("Deliberately triggered error.") {}
+}
+
+/**
+ * Simulates a rule jar compiled against a different detekt version: calling a method that
+ * no longer exists fails with a [NoSuchMethodError] whose localized message has no class name.
+ */
+private class FaultyRuleWithLinkageError(config: Config) : Rule(config, "") {
+    override fun visitKtFile(file: KtFile): Unit =
+        throw NoSuchMethodError("java.lang.Object dev.detekt.api.Config.valueOrNull(java.lang.String)")
 }
 
 private class FaultyRuleNoStackTrace(config: Config) : Rule(config, "") {
