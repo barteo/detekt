@@ -51,12 +51,11 @@ detekt's Gradle build depends on kc's published artifacts
   PSI; they take their project from a session without sources.
 - Kotlin is 2.4.21 throughout, and `module.gradle.kts` passes the opt-ins
   `build.sh` passes.
-- Until kc is released, Gradle finds its artifacts in `~/.m2`, as kc's
-  `jvm/kc-aa/package.sh` and `gradle -p jvm/publish publishToMavenLocal` put
-  them there (`KC_VERSION=<version>` for the version `libs.versions.toml`
-  names). In CI, `.github/actions/kc-maven-local` does that at `KC_COMMIT`,
-  cached by commit and version, in every job that runs detekt's Gradle build,
-  on Windows too.
+- kc's artifacts come from Maven Central, at the release `libs.versions.toml`
+  names (2.4.21-2, kc at d7ab92a, which `KC_COMMIT` in `build.sh` pins too).
+  To try an unreleased kc, publish it with kc's `jvm/kc-aa/package.sh` and
+  `gradle -p jvm/publish publishToMavenLocal` (`KC_VERSION=<version>`), and
+  add `mavenLocal()` to `settings.gradle.kts`'s repositories.
 
 ### The tests on kc
 

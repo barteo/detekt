@@ -95,12 +95,5 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        // kc's artifacts as `gradle -p jvm/publish publishToMavenLocal` in kotlin-compiler-go publishes them, for a
-        // kc that isn't released yet
-        mavenLocal {
-            content {
-                includeGroup("io.github.barteo.kc")
-            }
-        }
     }
 }
