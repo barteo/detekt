@@ -3,8 +3,8 @@
 # checkout of detekt (its main and kc's changes to it), compiled with
 # kotlinc against kc's Analysis API (jvm/kc-aa in kotlin-compiler-go) and
 # the Analysis API jar kc's jvm/aa-api builds, of the Kotlin version that kc
-# is on (VERSION in its jvm/ksp/build.sh, 2.5.0-RC2 at the default
-# KC_VERSION). kc answers the Analysis API session detekt's rules analyze
+# is on (VERSION in its jvm/ksp/build.sh, 2.4.21 at the default
+# KC_VERSION, 2.5.0-RC2 on kc's main). kc answers the Analysis API session detekt's rules analyze
 # in (kc/detekt.md).
 #
 #	kc/build.sh [test]
@@ -165,10 +165,10 @@ for m in "${modules[@]}"; do
 		cp=$cp:$pokoAnnotations
 	fi
 	echo "build.sh: $m" >&2
-	# kotlin-compiler 2.5.0-RC2 puts the message collector key and the
-	# K1 API that the psi utilities still use behind opt-ins, and marks
-	# experimental some of the PSI (KtResolvable) that 2.4.10, detekt's,
-	# doesn't.
+	# kotlin-compiler puts the message collector key and the K1 API that
+	# the psi utilities still use behind opt-ins, and 2.5.0-RC2 marks
+	# experimental some of the PSI (KtResolvable) too. detekt's Gradle
+	# build passes the same opt-ins.
 	kotlinc -cp "$cp" -d "$classes/$m" -module-name "$m" -jvm-target 17 -jvm-default=no-compatibility -nowarn \
 		-opt-in=org.jetbrains.kotlin.config.MessageCollectorAccess -opt-in=org.jetbrains.kotlin.K1Deprecation \
 		-opt-in=org.jetbrains.kotlin.psi.KtExperimentalApi \
