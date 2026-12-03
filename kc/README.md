@@ -17,21 +17,22 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
 
 ## Build
 
-- **`build.sh`** compiles the modules detekt-cli runs with kotlinc 2.5.0-RC2,
-  one at a time, against kc's Analysis API 2.5.0-RC2 jar (kc's `jvm/aa-api`) and
-  `kc-aa.jar`. The modules are the API, core, parser, psi utilities, metrics,
+- **`build.sh`** compiles the modules detekt-cli runs with kotlinc of kc's
+  Kotlin version (2.4.21 at kc 2.4.21-3), one at a time, against kc's Analysis
+  API jar of that version (kc's `jvm/aa-api`) and `kc-aa.jar`. The modules are the API, core, parser, psi utilities, metrics,
   tooling, utils, the rule sets, the reports and the command line.
 - No Gradle is involved. It does two things detekt's Gradle build does:
   - It writes detekt-api's `BuildConfig`.
   - It runs the Poko compiler plugin on detekt-api.
-- Kotlin 2.5.0-RC2 puts two compiler APIs detekt uses behind opt-ins, so the
-  build passes those `-opt-in`s. Its PSI makes `KtElement.reference` a
+- Kotlin 2.5.0-RC2, which kc's main is on, puts two compiler APIs detekt uses
+  behind opt-ins, so the build passes those `-opt-in`s. Its PSI makes `KtElement.reference` a
   deprecation error: the three style rules that use it suppress
   `DEPRECATION_ERROR` too.
 - **kc:** `build.sh` takes it from `KC_SRC`, as it is. Without `KC_SRC`, it
   checks out `KC_VERSION` into `build/kc`: a kc release, the tag it is
-  published under (`2.4.21-3`), or a commit. `build.sh` pins one, and the
-  environment's overrides it (`KC_VERSION=2.4.21-3 kc/build.sh test`). The
+  published under (`2.4.21-3`), or a commit. `build.sh` pins the release
+  `libs.versions.toml` names, and the environment's overrides it
+  (`KC_VERSION=<commit> kc/build.sh test`). The
   Kotlin version of the Analysis API, `kotlin-compiler` and the stdlib it
   builds with is kc's, `VERSION` in kc's `jvm/ksp/build.sh`. kc's
   `jvm/kc-aa/build.sh` builds `kc-aa.jar` and `libkc.so` there, which needs
@@ -58,8 +59,7 @@ detekt's Gradle build depends on kc's published artifacts
 - Kotlin is 2.4.21 throughout, and `module.gradle.kts` passes the opt-ins
   `build.sh` passes.
 - kc's artifacts come from Maven Central, at the release `libs.versions.toml`
-  names (2.4.21-2, kc at d7ab92a). `build.sh` pins a newer kc, on the
-  Analysis API 2.5.0-RC2, which no release has yet.
+  names (2.4.21-3, kc at 15d1056), which `KC_VERSION` in `build.sh` pins too.
   To try an unreleased kc, publish it with kc's `jvm/kc-aa/package.sh` and
   `gradle -p jvm/publish publishToMavenLocal` (`KC_VERSION=<version>`), and
   add `mavenLocal()` to `settings.gradle.kts`'s repositories.

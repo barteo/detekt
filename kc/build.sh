@@ -40,8 +40,8 @@
 set -euo pipefail
 
 KC_REPO=https://github.com/barteo/kotlin-compiler-go.git
-# No release has the Analysis API 2.5.0-RC2 yet: a commit of kc's main.
-KC_VERSION=${KC_VERSION:-bfe2bd7e747883aa30f57ac5003ea9627c13a328}
+# The kc release gradle/libs.versions.toml takes from Maven Central.
+KC_VERSION=${KC_VERSION:-2.4.21-3}
 MAVEN=${MAVEN_REPO:-https://repo1.maven.org/maven2}
 
 here=$(cd "$(dirname "$0")" && pwd)
