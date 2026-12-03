@@ -20,6 +20,14 @@
 # kc's jvm/kc-aa/build.sh builds kc-aa.jar and libkc.so there, which needs
 # Go.
 #
+# detekt's sources are those of $DETEKT_SRC, another checkout of detekt,
+# such as a worktree of its main, if set, else those of this checkout:
+#
+#	git worktree add ../detekt-main main
+#	DETEKT_SRC=../detekt-main kc/build.sh test
+#
+# The fixtures and their findings are this checkout's kc/ in any case.
+#
 # It writes, into $KC_DETEKT_OUT (default kc/build), detekt.jar and
 # classpath.txt, the class path run.sh runs it with.
 #
@@ -45,7 +53,7 @@ KC_VERSION=${KC_VERSION:-2.4.21-3}
 MAVEN=${MAVEN_REPO:-https://repo1.maven.org/maven2}
 
 here=$(cd "$(dirname "$0")" && pwd)
-src=$(cd "$here/.." && pwd)
+src=$(cd "${DETEKT_SRC:-$here/..}" && pwd)
 out=${KC_DETEKT_OUT:-$here/build}
 mkdir -p "$out/m2"
 out=$(cd "$out" && pwd)

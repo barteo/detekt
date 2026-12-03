@@ -37,6 +37,11 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
   builds with is kc's, `VERSION` in kc's `jvm/ksp/build.sh`. kc's
   `jvm/kc-aa/build.sh` builds `kc-aa.jar` and `libkc.so` there, which needs
   Go and Java 21.
+- `DETEKT_SRC` compiles another checkout of detekt instead of this one, such
+  as a worktree of `main`, which has kc's integration but not `kc/`
+  (`git worktree add ../detekt-main main`, then
+  `DETEKT_SRC=../detekt-main kc/build.sh test`). The fixtures stay this
+  checkout's.
 - `KC_DETEKT_OUT` puts the build somewhere other than `kc/build`. kc's
   `jvm/detekt/build.sh` uses it to build this branch at a pinned commit into
   its own tree, for its CI.
