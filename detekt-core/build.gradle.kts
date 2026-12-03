@@ -17,7 +17,7 @@ dependencies {
     api(libs.kotlin.compiler)
     implementation(projects.detektKotlinAnalysisEngine)
     compileOnly(projects.detektKotlinAnalysisApi)
-    runtimeOnly(projects.detektKotlinAnalysisEngineStandalone)
+    runtimeOnly(projects.detektKotlinAnalysisEngineKc)
     implementation(libs.snakeyaml.engine)
     implementation(libs.kotlin.reflect)
     implementation(projects.detektParser)
