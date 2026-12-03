@@ -23,7 +23,7 @@ dependencies {
     implementation(libs.kotlin.compiler)
     implementation(projects.detektApi)
     implementation(projects.detektKotlinAnalysisEngine)
-    runtimeOnly(projects.detektKotlinAnalysisEngineStandalone)
+    runtimeOnly(projects.detektKotlinAnalysisEngineKc)
     detektCli(projects.detektCli)
     implementation(projects.detektUtils)
     implementation(libs.clikt.core)

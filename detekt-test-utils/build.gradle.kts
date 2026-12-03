@@ -8,7 +8,7 @@ dependencies {
 
     implementation(projects.detektKotlinAnalysisEngine)
     compileOnly(projects.detektKotlinAnalysisApi)
-    runtimeOnly(projects.detektKotlinAnalysisEngineStandalone)
+    runtimeOnly(projects.detektKotlinAnalysisEngineKc)
     implementation(projects.detektParser)
     implementation(libs.jetbrains.annotations)
     implementation(libs.kotlin.scriptingJvm)

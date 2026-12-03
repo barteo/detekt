@@ -1,4 +1,4 @@
-package dev.detekt.analysis.engine.standalone
+package dev.detekt.analysis.engine.kc
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
@@ -15,10 +15,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.exists
 import kotlin.io.path.toPath
 import kotlin.io.path.writeText
 
-class StandaloneAnalysisEngineSpec {
+class KcAnalysisEngineSpec {
 
     private lateinit var disposable: Disposable
 
@@ -33,9 +34,9 @@ class StandaloneAnalysisEngineSpec {
     }
 
     @Test
-    fun `is the default engine`() {
-        assertThat(AnalysisEngine.load()).isInstanceOf(StandaloneAnalysisEngine::class.java)
-        assertThat(StandaloneAnalysisEngine().id).isEqualTo(AnalysisEngine.DEFAULT_ID)
+    fun `is the engine on the class path`() {
+        assertThat(AnalysisEngine.load()).isInstanceOf(KcAnalysisEngine::class.java)
+        assertThat(AnalysisEngine.load("kc")).isInstanceOf(KcAnalysisEngine::class.java)
     }
 
     @Test
@@ -49,23 +50,40 @@ class StandaloneAnalysisEngineSpec {
             classpath = listOf(kotlinStdlib),
         )
 
-        val session = StandaloneAnalysisEngine().openSession(disposable, module)
+        val session = KcAnalysisEngine().openSession(disposable, module)
 
         assertThat(session.ktFiles.map { it.name }).containsExactlyInAnyOrder("Greeting.kt", "Main.kt")
         val property = session.ktFiles.single { it.name == "Main.kt" }.findDescendantOfType<KtProperty>()!!
-        val type = analyze(property) { property.returnType.toString() }
-        assertThat(type).isEqualTo("kotlin/String")
+        assertThat(analyze(property) { property.returnType.isStringType }).isTrue()
     }
 
     @Test
-    fun `registers project services before it builds the session`() {
+    fun `deletes the in-memory sources with the session`() {
+        val sessionDisposable = Disposer.newDisposable()
+        Disposer.register(disposable, sessionDisposable)
+        val module = AnalysisModule(
+            moduleName = "source",
+            sourceFiles = listOf(InMemorySourceFile("Main.kt", "val answer = 42")),
+        )
+
+        val file = KcAnalysisEngine().openSession(sessionDisposable, module).ktFiles.single()
+        val directory = Path(file.virtualFile.path).parent
+        assertThat(directory).exists()
+
+        Disposer.dispose(sessionDisposable)
+
+        assertThat(directory.exists()).isFalse()
+    }
+
+    @Test
+    fun `registers project services`() {
         val greeter = Greeter()
         val module = AnalysisModule(moduleName = "empty") {
             register(Greeter::class.java, greeter)
             register(Counter::class.java)
         }
 
-        val session = StandaloneAnalysisEngine().openSession(disposable, module)
+        val session = KcAnalysisEngine().openSession(disposable, module)
 
         assertThat(session.ktFiles).isEmpty()
         assertThat(session.project.getService(Greeter::class.java)).isSameAs(greeter)
