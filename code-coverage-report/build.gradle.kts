@@ -43,6 +43,8 @@ dependencies {
     jacocoAggregation(projects.detektCli)
     jacocoAggregation(projects.detektCore)
     jacocoAggregation(projects.detektGenerator)
+    jacocoAggregation(projects.detektKotlinAnalysisEngine)
+    jacocoAggregation(projects.detektKotlinAnalysisEngineStandalone)
     jacocoAggregation(projects.detektMetrics)
     jacocoAggregation(projects.detektParser)
     jacocoAggregation(projects.detektPsiUtils)

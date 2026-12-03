@@ -1,6 +1,7 @@
 package dev.detekt.gradle
 
 import dev.detekt.gradle.invoke.AllRulesArgument
+import dev.detekt.gradle.invoke.AnalysisEngineArgument
 import dev.detekt.gradle.invoke.ApiVersionArgument
 import dev.detekt.gradle.invoke.AutoCorrectArgument
 import dev.detekt.gradle.invoke.BasePathArgument
@@ -141,6 +142,14 @@ abstract class DetektCreateBaselineTask @Inject constructor(
     @get:Internal
     abstract val jdkHome: DirectoryProperty
 
+    /**
+     * The id of the analysis engine to analyze with. By default, the only engine on detekt's classpath, or
+     * `standalone`, the Kotlin Analysis API's standalone session, if there are several.
+     */
+    @get:Input
+    @get:Optional
+    abstract val analysisEngine: Property<String>
+
     @get:Input
     @get:Incubating
     abstract val freeCompilerArgs: ListProperty<String>
@@ -158,6 +167,7 @@ abstract class DetektCreateBaselineTask @Inject constructor(
             LanguageVersionArgument(languageVersion.orNull),
             JvmTargetArgument(jvmTarget.orNull),
             JdkHomeArgument(jdkHome),
+            AnalysisEngineArgument(analysisEngine.orNull),
             BaselineArgument(baseline.get()),
             InputArgument(source),
             ConfigArgument(config),

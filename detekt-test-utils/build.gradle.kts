@@ -6,8 +6,9 @@ plugins {
 dependencies {
     api(libs.kotlin.compiler)
 
-    implementation(projects.detektKotlinAnalysisApi)
-    implementation(projects.detektKotlinAnalysisApiStandalone)
+    implementation(projects.detektKotlinAnalysisEngine)
+    compileOnly(projects.detektKotlinAnalysisApi)
+    runtimeOnly(projects.detektKotlinAnalysisEngineStandalone)
     implementation(projects.detektParser)
     implementation(libs.jetbrains.annotations)
     implementation(libs.kotlin.scriptingJvm)

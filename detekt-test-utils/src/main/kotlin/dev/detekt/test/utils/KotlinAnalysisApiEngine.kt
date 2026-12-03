@@ -1,15 +1,12 @@
 package dev.detekt.test.utils
 
 import com.intellij.openapi.util.Disposer
-import com.intellij.testFramework.LightVirtualFile
+import dev.detekt.analysis.engine.AnalysisEngine
+import dev.detekt.analysis.engine.AnalysisModule
+import dev.detekt.analysis.engine.InMemorySourceFile
 import org.intellij.lang.annotations.Language
-import org.jetbrains.kotlin.analysis.api.standalone.buildStandaloneAnalysisAPISession
-import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtLibraryModule
-import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSdkModule
-import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
 import org.jetbrains.kotlin.config.LanguageVersionSettings
 import org.jetbrains.kotlin.config.LanguageVersionSettingsImpl
-import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
 import org.jetbrains.kotlin.psi.KtFile
 import java.io.File
 import java.lang.AutoCloseable
@@ -22,9 +19,12 @@ private val shouldCompileTestSnippets by lazy(LazyThreadSafetyMode.NONE) {
 
 /**
  * The object to use the Kotlin Analysis API for code compilation.
+ *
+ * It analyzes code on the sessions of the [AnalysisEngine] that [AnalysisEngine.load] selects, which the
+ * `detekt.analysis.engine` system property can name.
  */
 class KotlinAnalysisApiEngine : AutoCloseable {
-    private val targetPlatform = JvmPlatforms.defaultJvmPlatform
+    private val engine = AnalysisEngine.load()
     private val disposable = Disposer.newDisposable()
 
     /**
@@ -42,49 +42,32 @@ class KotlinAnalysisApiEngine : AutoCloseable {
         allowCompilationErrors: Boolean = shouldCompileTestSnippets,
         languageVersionSettings: LanguageVersionSettings = LanguageVersionSettingsImpl.DEFAULT,
     ): KtFile {
-        val session = buildStandaloneAnalysisAPISession(disposable) {
-            buildKtModuleProvider {
-                platform = targetPlatform
-
-                val jdk = buildKtSdkModule {
-                    addBinaryRootsFromJdkHome(Path(System.getProperty("java.home")), true)
-                    platform = targetPlatform
-                    libraryName = "sdk"
-                }
-
-                val additionalLibraries = buildKtLibraryModule {
-                    addBinaryRoots(jvmClasspathRoots.distinct())
-                    platform = targetPlatform
-                    libraryName = "classpath"
-                }
-
-                val vf = LightVirtualFile("dummy.kt", code)
-
-                val depVfs = dependencyCodes.mapIndexed { index, depCode ->
-                    LightVirtualFile("dependency_${index + 1}.kt", depCode)
-                }
-
-                addModule(
-                    buildKtSourceModule {
-                        addRegularDependency(jdk)
-                        addRegularDependency(additionalLibraries)
-                        addSourceVirtualFile(vf)
-                        addSourceVirtualFiles(depVfs)
-                        addSourceRoots(javaSourceRoots)
-                        platform = targetPlatform
-                        moduleName = "source"
-                        this.languageVersionSettings = languageVersionSettings
-                    }
-                )
+        val sourceFiles = listOf(InMemorySourceFile(FILE_NAME, code)) +
+            dependencyCodes.mapIndexed { index, dependencyCode ->
+                InMemorySourceFile("dependency_${index + 1}.kt", dependencyCode)
             }
-        }
+        val session = engine.openSession(
+            disposable,
+            AnalysisModule(
+                moduleName = "source",
+                sourceFiles = sourceFiles,
+                javaSourceRoots = javaSourceRoots,
+                classpath = jvmClasspathRoots,
+                jdkHome = Path(System.getProperty("java.home")),
+                languageVersionSettings = languageVersionSettings,
+            ),
+        )
 
-        return (session.modulesWithFiles.values.flatten().single { it.name == "dummy.kt" } as KtFile).also {
+        return session.ktFiles.single { it.name == FILE_NAME }.also {
             if (!allowCompilationErrors) it.checkNoCompilationErrors()
         }
     }
 
     override fun close() {
         Disposer.dispose(disposable)
+    }
+
+    private companion object {
+        const val FILE_NAME = "dummy.kt"
     }
 }
