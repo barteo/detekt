@@ -9,6 +9,7 @@ import dev.detekt.analysis.engine.AnalysisModule
 import dev.detekt.analysis.engine.AnalysisSession
 import dev.detekt.core.parser.createCompilerConfiguration
 import dev.detekt.parser.DetektPomModel
+import dev.detekt.tooling.api.InvalidConfig
 import dev.detekt.tooling.api.spec.CompilerSpec
 import dev.detekt.tooling.api.spec.LoggingSpec
 import dev.detekt.tooling.api.spec.ProjectSpec
@@ -53,22 +54,25 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
     override val languageVersionSettings: LanguageVersionSettings
         get() = configuration.languageVersionSettings
 
-    private val session: AnalysisSession = AnalysisEngine.load(compilerSpec.analysisEngine).openSession(
-        disposable,
-        AnalysisModule(
-            moduleName = "source",
-            sourceRoots = configuration.kotlinSourceRoots.map { Path(it.path) },
-            classpath = configuration.jvmClasspathRoots.map { it.toPath() },
-            friendPaths = configuration.friendPaths.map(::Path),
-            jdkHome = configuration.jdkHome?.toPath(),
-            jvmTarget = configuration.jvmTarget ?: JvmTarget.DEFAULT,
-            languageVersionSettings = configuration.languageVersionSettings,
-        ) {
-            // Required for autocorrect support
-            register(TreeAspect::class.java)
-            register(PomModel::class.java, DetektPomModel(project))
-        },
-    )
+    // Opened on first use, in the analysis, whose errors detekt reports.
+    private val session: AnalysisSession by lazy {
+        loadEngine(compilerSpec.analysisEngine).openSession(
+            disposable,
+            AnalysisModule(
+                moduleName = "source",
+                sourceRoots = configuration.kotlinSourceRoots.map { Path(it.path) },
+                classpath = configuration.jvmClasspathRoots.map { it.toPath() },
+                friendPaths = configuration.friendPaths.map(::Path),
+                jdkHome = configuration.jdkHome?.toPath(),
+                jvmTarget = configuration.jvmTarget ?: JvmTarget.DEFAULT,
+                languageVersionSettings = configuration.languageVersionSettings,
+            ) {
+                // Required for autocorrect support
+                register(TreeAspect::class.java)
+                register(PomModel::class.java, DetektPomModel(project))
+            },
+        )
+    }
 
     override val ktFiles: List<KtFile>
         get() = session.ktFiles
@@ -77,6 +81,15 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
         Disposer.dispose(disposable)
     }
 }
+
+// InvalidConfig takes no cause: its message, the engine's, says what is wrong.
+@Suppress("SwallowedException")
+private fun loadEngine(id: String?): AnalysisEngine =
+    try {
+        AnalysisEngine.load(id)
+    } catch (e: IllegalStateException) {
+        throw InvalidConfig(e.message.orEmpty())
+    }
 
 private object NullPrintStream : PrintStream(
     object : OutputStream() {

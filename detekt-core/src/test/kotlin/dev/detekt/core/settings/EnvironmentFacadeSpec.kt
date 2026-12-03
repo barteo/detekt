@@ -1,8 +1,9 @@
 package dev.detekt.core.settings
 
 import dev.detekt.core.createNullLoggingSpec
+import dev.detekt.tooling.api.InvalidConfig
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatIllegalStateException
+import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -30,11 +31,13 @@ class EnvironmentFacadeSpec {
             compiler { analysisEngine = "missing" }
         }
 
-        assertThatIllegalStateException()
-            .isThrownBy { EnvironmentFacade(spec.projectSpec, spec.compilerSpec, spec.loggingSpec) }
-            .withMessage(
-                "Analysis engine 'missing' was requested, but it is not on the class path. Available engines: " +
-                    "standalone."
-            )
+        EnvironmentFacade(spec.projectSpec, spec.compilerSpec, spec.loggingSpec).use { environment ->
+            assertThatExceptionOfType(InvalidConfig::class.java)
+                .isThrownBy { environment.ktFiles }
+                .withMessage(
+                    "Analysis engine 'missing' was requested, but it is not on the class path. Available engines: " +
+                        "standalone."
+                )
+        }
     }
 }
