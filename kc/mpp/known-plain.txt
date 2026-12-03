@@ -3,48 +3,4 @@
 # as one module: "- " a stock finding kc lacks, "+ " one it has more. Each
 # is kc's (kc/detekt.md, Differences); a fix in kc deletes its lines.
 #
-# FIR types a try whose body calls an ambiguous expect/actual function as
-# a call of its branches that leaves the error-typed one out: as Nothing
-# when the catch jumps, so the code after a try used as a value is
-# unreachable, and as the catch's type when it doesn't, so println(value)
-# resolves. kc types such a try as an error.
-- common/mpp/Ambiguous.kt:13:9 UnreachableCode
-- common/mpp/Ambiguous.kt:14:9 UnreachableCode
-- common/mpp/Ambiguous.kt:16:5 UnreachableCode
-- common/mpp/Ambiguous.kt:41:5 ForbiddenMethodCall
-- common/mpp/Ambiguous.kt:54:5 UnreachableCode
-- common/mpp/Ambiguous.kt:55:5 UnreachableCode
-#
-# An expect extension property and its actual one are ambiguous to FIR,
-# which then takes the actual object's member Dispatchers.IO; kc takes the
-# actual extension, whose type isn't checked as a dispatcher's.
-- jvm/kotlinx/coroutines/Dispatchers.kt:11:75 InjectDispatcher
-- jvm/kotlinx/coroutines/Dispatchers.kt:26:25 InjectDispatcher
-#
-# FIR picks the most specific of Long.getLong(String, long) and
-# getLong(String, Long) for an argument it leaves unresolved, a private
-# member of the actual object; kc finds the call ambiguous.
-- jvm/mpp/GapActuals.kt:16:13 UnnecessaryFullyQualifiedName
-#
-# toString() on a receiver FIR leaves unresolved is kotlin's Any?.toString
-# to FIR, Any.toString to kc.
-- jvm/mpp/GapActuals.kt:29:16 NullableToStringCall
-#
-# The type of an expression that calls an ambiguous function is an error
-# type to FIR, and no type (null) to kc's expressionType.
-+ common/mpp/Gaps.kt:37:5 UnnamedParameterUse
-+ common/mpp/Gaps.kt:52:5 CanBeNonNullable
-#
-# A safe cast of an operand FIR leaves unresolved is of the cast's nullable
-# type to FIR, an error to kc.
-+ jvm/mpp/GapActuals.kt:38:5 CanBeNonNullable
-#
-# An expect function next to overloads of its name that aren't is
-# ambiguous to FIR, so DEBUG's type is an error and its let unnecessary;
-# kc resolves the call.
-- jvm/mpp/GapActuals.kt:55:53 UnnecessaryLet
-+ jvm/mpp/GapActuals.kt:55:21 BooleanPropertyNaming
-#
-# Not traced yet: use in the lambda of the object's own JarFile.use, which
-# returns from the function.
-+ jvm/mpp/GapActuals.kt:71:17 MissingUseCall
+# None now.

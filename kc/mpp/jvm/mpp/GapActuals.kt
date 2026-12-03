@@ -88,3 +88,5 @@ internal object Loader {
 
     private fun parseFile(r: BufferedReader): List<String> = r.readLines()
 }
+
+internal actual fun Any.toDebugString(): String = "$this@${hashCode()}"

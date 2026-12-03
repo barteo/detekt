@@ -64,3 +64,17 @@ fun afterStatementTry() {
     }
     println("after")
 }
+
+// Undispatched.kt's startUndispatched: an annotated statement after it,
+// whose expression FIR reports unreachable, not its annotation.
+fun afterAnnotated(): Any {
+    val value = try {
+        withPlatform("n") { 1 }
+    } catch (e: IllegalStateException) {
+        println(e)
+        return 0
+    }
+    @Suppress("UNCHECKED_CAST")
+    println(value as Any)
+    return value
+}

@@ -68,3 +68,11 @@ internal fun systemProp(propertyName: String, defaultValue: Boolean): Boolean =
 internal expect fun systemProp(propertyName: String): String?
 
 internal expect val DEBUG: Boolean
+
+// DispatchedContinuation.toString: an ambiguous call in a string template,
+// whose error type has flexible nullability (NullableToStringCall).
+internal expect fun Any.toDebugString(): String
+
+internal class Described(private val target: Any) {
+    override fun toString(): String = "Described[${target.toDebugString()}]"
+}

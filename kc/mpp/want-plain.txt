@@ -39,6 +39,11 @@ common/mpp/Ambiguous.kt:58:5 UndocumentedPublicFunction
 common/mpp/Ambiguous.kt:62:9 ForbiddenMethodCall
 common/mpp/Ambiguous.kt:65:5 ForbiddenMethodCall
 common/mpp/Ambiguous.kt:6:5 UndocumentedPublicFunction
+common/mpp/Ambiguous.kt:70:5 UndocumentedPublicFunction
+common/mpp/Ambiguous.kt:74:9 ForbiddenMethodCall
+common/mpp/Ambiguous.kt:78:5 ForbiddenMethodCall
+common/mpp/Ambiguous.kt:78:5 UnreachableCode
+common/mpp/Ambiguous.kt:79:5 UnreachableCode
 common/mpp/CommonUses.kt:10:9 UndocumentedPublicFunction
 common/mpp/CommonUses.kt:13:33 UnnamedParameterUse
 common/mpp/CommonUses.kt:13:5 UndocumentedPublicFunction
@@ -73,6 +78,7 @@ common/mpp/Gaps.kt:23:14 UndocumentedPublicClass
 common/mpp/Gaps.kt:24:9 UndocumentedPublicFunction
 common/mpp/Gaps.kt:50:17 BooleanPropertyNaming
 common/mpp/Gaps.kt:70:21 BooleanPropertyNaming
+common/mpp/Gaps.kt:76:16 UseDataClass
 jvm/kotlinx/coroutines/Dispatchers.kt:11:31 UndocumentedPublicProperty
 jvm/kotlinx/coroutines/Dispatchers.kt:11:75 InjectDispatcher
 jvm/kotlinx/coroutines/Dispatchers.kt:13:17 OneTopLevelClassOrObjectPerFile
