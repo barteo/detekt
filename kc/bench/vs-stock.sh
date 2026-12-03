@@ -10,7 +10,11 @@
 # kc.txt, and those only one of them has into only-stock.txt and
 # only-kc.txt.
 #
-#	STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- detekt arguments
+#	STOCK_JAR=detekt-cli-<version>-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- detekt arguments
+#
+# Stock is detekt-cli built from detekt's main (./gradlew
+# :detekt-cli:shadowJar) at the commit the detekt on kc is on, so that the
+# differences in findings are kc's, not changes in detekt.
 #
 # The arguments are detekt-cli's, the same for both (--analysis-mode full
 # --all-rules -cp ... --jdk-home ...); compiler options such as -opt-in go
@@ -22,10 +26,25 @@
 # multiplatform compilations do (kc/bench/stock-mpp). Plain detekt-cli
 # puts all the roots in one module, where an expect declaration and its
 # actual one are redeclarations, which leaves much of their code unresolved.
-# KOTLINC compiles the patch (default: kotlinc on PATH). kc gets the same
-# fragments, -Ddetekt.fragments, which it checks as K2 checks each one.
+# KOTLINC compiles the patch (default: kotlinc on PATH, else the Kotlin
+# compiler on the class path build.sh wrote). kc gets the same fragments,
+# -Ddetekt.fragments, which it checks as K2 checks each one.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+# kotlinc ARGS... runs $KOTLINC, kotlinc on PATH, or else kotlin-compiler
+# from build.sh's classpath.txt, the one detekt on kc was compiled with.
+kotlinc() {
+	if [ -n "${KOTLINC:-}" ]; then
+		"$KOTLINC" "$@"
+	elif command -v kotlinc >/dev/null; then
+		command kotlinc "$@"
+	else
+		local cp
+		cp=$(tr ':' '\n' <"${KC_DETEKT_OUT:-$here/../build}/classpath.txt" |
+			grep -E '/(kotlin-compiler|kotlin-stdlib|kotlin-reflect|kotlinx-coroutines-core-jvm|annotations)-[^/]*\.jar$' | paste -sd:)
+		java -Xmx3g -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler "$@"
+	fi
+}
 runs=${RUNS:-5}
 out=$1
 shift
@@ -37,7 +56,7 @@ stock_cmd=(-jar "$stock")
 if [ -n "${STOCK_FRAGMENTS:-}" ]; then
 	patch=$out/stock-mpp
 	if [ ! -f "$patch/dev/detekt/core/settings/EnvironmentFacade.class" ]; then
-		"${KOTLINC:-kotlinc}" -no-stdlib -no-reflect -cp "$stock" -jvm-target 17 -api-version 2.2 -language-version 2.2 \
+		kotlinc -no-stdlib -no-reflect -cp "$stock" -jvm-target 17 -api-version 2.2 -language-version 2.2 \
 			-opt-in=org.jetbrains.kotlin.analysis.api.KaExperimentalApi -nowarn \
 			-d "$patch" "$here/stock-mpp/EnvironmentAware.kt"
 	fi

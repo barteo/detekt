@@ -132,12 +132,13 @@ What kc needs besides:
   unanswered ones fail.
 - **`build.sh test`** runs `--all-rules` over `test/src` and compares the
   findings, one `file:line:column rule` per line, with `test/want.txt`, which
-  is what stock detekt-cli finds there. `DETEKT_UPDATE=1` rewrites it. It
+  is what stock detekt-cli, built from detekt's `main`, finds there. It
   then runs over the multiplatform fixture `mpp`: as one module, against
   `mpp/want-plain.txt`, what plain stock finds, and with its fragments,
-  against `mpp/want-mpp.txt`, what multiplatform stock finds. Those come
-  from stock only; `mpp/known-plain.txt` and `mpp/known-mpp.txt` list the
-  known differences, each with its reason. The
+  against `mpp/want-mpp.txt`, what multiplatform stock finds. The want
+  files come from stock only (`bench/stock-want.sh`);
+  `test/known-want.txt`, `mpp/known-plain.txt` and `mpp/known-mpp.txt` list
+  kc's known differences, each with its reason. The
   `detekt on kc` workflow runs it against `KC_VERSION`, and kc's CI runs it
   against each of kc's pull requests.
 
@@ -148,22 +149,27 @@ What kc needs besides:
 `file:line:column rule` each:
 
 ```bash
-STOCK_JAR=detekt-cli-2.0.0-alpha.6-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- -i src --analysis-mode full --all-rules -cp ... --jdk-home ...
+STOCK_JAR=detekt-cli-<version>-all.jar RUNS=5 kc/bench/vs-stock.sh out-dir -- -i src --analysis-mode full --all-rules -cp ... --jdk-home ...
 ```
 
-- **Plain stock** is detekt-cli as released. It analyzes all the source
-  roots as one module. There, an `expect` declaration and its `actual` one
-  are redeclarations of each other: much of the bodies of `actual` classes
-  doesn't resolve, and calls of an `expect` function with an `actual` one
-  are ambiguous. So on kotlinx-coroutines-core stock reports
-  `DefaultExecutor`'s private constants, which are used, as unused, and
+- **Stock** is detekt-cli built from detekt's `main`, on the Analysis API's
+  standalone session (FIR), at the commit the detekt on kc is on:
+  `./gradlew :detekt-cli:shadowJar` there. A release would differ from kc
+  by every change in detekt since, which no fix in kc can close.
+- **Plain stock** analyzes all the source roots as one module. There, an
+  `expect` declaration and its `actual` one are redeclarations of each
+  other: much of the bodies of `actual` classes doesn't resolve, and calls
+  of an `expect` function with an `actual` one are ambiguous, so stock
   misses findings in the code it leaves unresolved.
 - **Multiplatform stock**, with `STOCK_FRAGMENTS=common=DIR;jvm=DIR:common`,
   gets a source module per fragment, each depending on the fragments it
   refines, as Gradle's multiplatform compilations do. That's
   `bench/stock-mpp`, stock's `EnvironmentAware.kt` patched, compiled by
-  `KOTLINC` (default: `kotlinc` on `PATH`). `run.sh` then gets the same
-  fragments, `-Ddetekt.fragments`.
+  `KOTLINC` (default: `kotlinc` on `PATH`, else the Kotlin compiler on
+  `build.sh`'s class path). `run.sh` then gets the same fragments,
+  `-Ddetekt.fragments`.
+- **`bench/stock-want.sh`** (`STOCK_JAR=...`) writes the fixtures' want
+  files, `test/want.txt` and `mpp/want-*.txt`, from the same stock.
 
 kc matches either one: without fragments, plain stock's one module, and
 with them, multiplatform stock. [`detekt.md`](detekt.md) has the results

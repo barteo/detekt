@@ -33,12 +33,13 @@
 #
 # "test" then runs detekt with --all-rules and type resolution over
 # test/src and compares its findings, one "file:line:column rule" per line,
-# with test/want.txt; DETEKT_UPDATE=1 rewrites want.txt. want.txt is also
-# what stock detekt-cli finds there. It does the same over the
-# multiplatform fixture mpp, as one module against mpp/want-plain.txt, what
-# plain stock finds, and with -Ddetekt.fragments against mpp/want-mpp.txt,
-# what stock with a module per fragment finds (bench/stock-mpp), with the
-# known differences mpp/known-*.txt lists.
+# with test/want.txt, what stock detekt-cli, built from detekt's main,
+# finds there. It does the same over the multiplatform fixture mpp, as one
+# module against mpp/want-plain.txt, what plain stock finds, and with
+# -Ddetekt.fragments against mpp/want-mpp.txt, what stock with a module per
+# fragment finds (bench/stock-mpp). bench/stock-want.sh writes the want
+# files; test/known-want.txt and mpp/known-*.txt list kc's known
+# differences, each with its reason.
 #
 # Only what detekt-cli runs is built: detekt-api, -core, -parser,
 # -psi-utils, -metrics, -suppressors, -tooling, -utils, the rule sets of
@@ -218,9 +219,8 @@ echo "$out/detekt.jar"
 # -Ddetekt.fragments names, and compares its findings, their paths
 # relative to ROOT, with WANT: what stock detekt-cli finds there, with the
 # known differences WANT's known-*.txt lists, the stock findings kc lacks
-# ("- finding") and those it has more ("+ finding").
-# DETEKT_UPDATE=1 rewrites test/want.txt, never the others, which are
-# stock's alone.
+# ("- finding") and those it has more ("+ finding"). The want files are
+# stock's alone (bench/stock-want.sh): kc's findings never rewrite them.
 fixture() {
 	local name=$1 root=$2 want=$3 inputs=$4 fragments=${5:-} dir=$out/test/$1 known
 	mkdir -p "$dir"
@@ -241,9 +241,6 @@ fixture() {
 	EOF
 	if grep -q '^kc: ' "$dir/run.txt"; then
 		grep '^kc: ' "$dir/run.txt" >&2
-	fi
-	if [ "${DETEKT_UPDATE:-}" = 1 ] && [ "$name" = src ]; then
-		cp "$dir/findings.txt" "$want"
 	fi
 	known=$(dirname "$want")/known-$(basename "$want" .txt | sed 's/^want-//').txt
 	if [ -f "$known" ]; then

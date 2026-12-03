@@ -1,13 +1,14 @@
 // Probe prints what stock detekt-cli's Analysis API session resolves in a
 // set of sources: for each name and call, the symbol it resolves to, its
 // origin and where it is declared, and each file's diagnostics. It builds
-// the session as stock detekt-cli 2.0.0-alpha.6 does (one source module),
-// or, with -Ddetekt.fragments=common=DIR;jvm=DIR:common, a source module per
+// the session as stock detekt-cli, built from detekt's main
+// (kc/bench/vs-stock.sh), does (one source module), or, with
+// -Ddetekt.fragments=common=DIR;jvm=DIR:common, a source module per
 // fragment as kc/bench/stock-mpp does. It shows the Analysis API's rules
 // where kc should follow them (kc/detekt.md, Differences).
 //
-//	kotlinc -cp detekt-cli-2.0.0-alpha.6-all.jar -opt-in=org.jetbrains.kotlin.analysis.api.KaExperimentalApi -d out Probe.kt
-//	java -cp out:detekt-cli-2.0.0-alpha.6-all.jar ProbeKt CLASSPATH JDK_HOME ROOT...
+//	kotlinc -cp detekt-cli-<version>-all.jar -opt-in=org.jetbrains.kotlin.analysis.api.KaExperimentalApi -d out Probe.kt
+//	java -cp out:detekt-cli-<version>-all.jar ProbeKt CLASSPATH JDK_HOME ROOT...
 @file:OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class, org.jetbrains.kotlin.analysis.api.KaPlatformInterface::class)
 
 import com.intellij.openapi.util.Disposer

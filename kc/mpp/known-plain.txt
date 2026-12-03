@@ -1,29 +1,50 @@
-# The differences between plain stock detekt-cli 2.0.0-alpha.6
-# (want-plain.txt) and this branch on kc, on kc/mpp as one module: "- " a
-# stock finding kc lacks, "+ " one it has more.
+# The differences between plain stock detekt-cli, built from detekt's main
+# (want-plain.txt, bench/stock-want.sh), and this branch on kc, on kc/mpp
+# as one module: "- " a stock finding kc lacks, "+ " one it has more. Each
+# is kc's (kc/detekt.md, Differences); a fix in kc deletes its lines.
 #
-# Changes in detekt since alpha.6, whose stock the want files come from:
-# OneTopLevelClassOrObjectPerFile is a rule alpha.6 lacks, and
-# UnnecessaryFullyQualifiedName now reports a name whose simple name would
-# be the declaration itself (detekt#9581).
-+ common/mpp/Expects.kt:16:14 OneTopLevelClassOrObjectPerFile
-+ jvm/mpp/Actuals.kt:17:15 OneTopLevelClassOrObjectPerFile
-+ jvm/kotlinx/coroutines/Exceptions.kt:3:49 UnnecessaryFullyQualifiedName
-#
-# UnusedPrivateProperty and VarCouldBeVal now match the names FIR leaves
-# unresolved in an actual class by name, so they no longer report the
-# private members of Executor, which only its body uses.
-- jvm/mpp/Actuals.kt:18:23 UnusedPrivateProperty
-- jvm/mpp/Actuals.kt:19:23 UnusedPrivateProperty
-- jvm/mpp/Actuals.kt:20:23 UnusedPrivateProperty
-- jvm/mpp/Actuals.kt:22:17 UnusedPrivateProperty
-- jvm/mpp/Actuals.kt:24:5 VarCouldBeVal
-- jvm/mpp/Actuals.kt:25:17 UnusedPrivateProperty
-- jvm/mpp/Actuals.kt:27:17 UnusedPrivateProperty
-#
-# kc's own (kc/detekt.md, Differences): FIR types a try whose body calls an
-# ambiguous expect/actual function as Nothing, so the code after it is
-# unreachable.
+# FIR types a try whose body calls an ambiguous expect/actual function as
+# a call of its branches that leaves the error-typed one out: as Nothing
+# when the catch jumps, so the code after a try used as a value is
+# unreachable, and as the catch's type when it doesn't, so println(value)
+# resolves. kc types such a try as an error.
 - common/mpp/Ambiguous.kt:13:9 UnreachableCode
 - common/mpp/Ambiguous.kt:14:9 UnreachableCode
 - common/mpp/Ambiguous.kt:16:5 UnreachableCode
+- common/mpp/Ambiguous.kt:41:5 ForbiddenMethodCall
+- common/mpp/Ambiguous.kt:54:5 UnreachableCode
+- common/mpp/Ambiguous.kt:55:5 UnreachableCode
+#
+# An expect extension property and its actual one are ambiguous to FIR,
+# which then takes the actual object's member Dispatchers.IO; kc takes the
+# actual extension, whose type isn't checked as a dispatcher's.
+- jvm/kotlinx/coroutines/Dispatchers.kt:11:75 InjectDispatcher
+- jvm/kotlinx/coroutines/Dispatchers.kt:26:25 InjectDispatcher
+#
+# FIR picks the most specific of Long.getLong(String, long) and
+# getLong(String, Long) for an argument it leaves unresolved, a private
+# member of the actual object; kc finds the call ambiguous.
+- jvm/mpp/GapActuals.kt:16:13 UnnecessaryFullyQualifiedName
+#
+# toString() on a receiver FIR leaves unresolved is kotlin's Any?.toString
+# to FIR, Any.toString to kc.
+- jvm/mpp/GapActuals.kt:29:16 NullableToStringCall
+#
+# The type of an expression that calls an ambiguous function is an error
+# type to FIR, and no type (null) to kc's expressionType.
++ common/mpp/Gaps.kt:37:5 UnnamedParameterUse
++ common/mpp/Gaps.kt:52:5 CanBeNonNullable
+#
+# A safe cast of an operand FIR leaves unresolved is of the cast's nullable
+# type to FIR, an error to kc.
++ jvm/mpp/GapActuals.kt:38:5 CanBeNonNullable
+#
+# An expect function next to overloads of its name that aren't is
+# ambiguous to FIR, so DEBUG's type is an error and its let unnecessary;
+# kc resolves the call.
+- jvm/mpp/GapActuals.kt:55:53 UnnecessaryLet
++ jvm/mpp/GapActuals.kt:55:21 BooleanPropertyNaming
+#
+# Not traced yet: use in the lambda of the object's own JarFile.use, which
+# returns from the function.
++ jvm/mpp/GapActuals.kt:71:17 MissingUseCall

@@ -27,3 +27,40 @@ fun afterFlag(): Boolean {
     println(enabled)
     return enabled
 }
+
+// Variants of afterGeneric, which show how far plain stock takes a try
+// whose body calls an ambiguous function: with a catch that doesn't
+// jump, with a finally, and as a statement.
+fun afterNonJumpingCatch(): Int {
+    val value = try {
+        withPlatform("c") { 1 }
+    } catch (e: IllegalStateException) {
+        println(e)
+        0
+    }
+    println(value)
+    return value
+}
+
+fun afterFinally(): Int {
+    val value = try {
+        withPlatform("f") { 1 }
+    } catch (e: IllegalStateException) {
+        println(e)
+        return 0
+    } finally {
+        println("f")
+    }
+    println(value)
+    return value
+}
+
+fun afterStatementTry() {
+    try {
+        withPlatform("s") { 1 }
+    } catch (e: IllegalStateException) {
+        println(e)
+        return
+    }
+    println("after")
+}

@@ -26,6 +26,7 @@ fixture/Calls.kt:72:62 NullableToStringCall
 fixture/Calls.kt:75:38 ExplicitCollectionElementAccessMethod
 fixture/Calls.kt:75:9 FunctionNameMinLength
 fixture/Calls.kt:7:30 UnnecessaryNotNullOperator
+fixture/Calls.kt:85:39 ForbiddenMethodCall
 fixture/Calls.kt:9:43 MapGetWithNotNullAssertionOperator
 fixture/Variables.kt:11:5 VarCouldBeVal
 fixture/Variables.kt:16:5 DoubleMutabilityForCollection

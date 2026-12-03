@@ -1,0 +1,7 @@
+# The differences between stock detekt-cli, built from detekt's main
+# (want.txt, bench/stock-want.sh), and this branch on kc, on test/src: "- "
+# a stock finding kc lacks, "+ " one it has more.
+#
+# A parameter called through its type's operator invoke resolves, to FIR,
+# to the parameter; to kc, to invoke, so the parameter looks unused.
++ fixture/Calls.kt:89:15 UnusedParameter

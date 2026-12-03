@@ -1,4 +1,4 @@
-// detekt-cli 2.0.0-alpha.6's EnvironmentAware.kt, changed for a
+// detekt's EnvironmentAware.kt, of the main stock is built from, changed for a
 // multiplatform reference (kc/bench/vs-stock.sh, STOCK_FRAGMENTS): with
 // -Ddetekt.fragments=common=DIR;concurrent=DIR:common;jvm=DIR:concurrent,
 // the session has a source module per fragment, each depending on the
@@ -24,7 +24,6 @@ import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSdkModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
 import org.jetbrains.kotlin.cli.common.config.kotlinSourceRoots
 import org.jetbrains.kotlin.cli.jvm.config.jvmClasspathRoots
-import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JvmTarget
 import org.jetbrains.kotlin.config.LanguageVersionSettings
@@ -86,8 +85,6 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
             // Required for autocorrect support
             registerProjectService(TreeAspect::class.java)
             registerProjectService(PomModel::class.java, DetektPomModel(project))
-
-            configuration.putIfAbsent(CommonConfigurationKeys.MODULE_NAME, "<no module name provided>")
 
             buildKtModuleProvider {
                 val targetPlatform =

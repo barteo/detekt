@@ -74,3 +74,18 @@ private class Cache {
 
     fun of(type: Class<*>): String = values.get(type)
 }
+
+// As kotlinx.coroutines' AbstractCoroutine.start: a parameter called
+// through its type's operator invoke is used (UnusedParameter).
+enum class Start {
+    NOW,
+    LATER;
+
+    operator fun invoke(block: () -> Unit, tag: String) {
+        if (this == NOW) block() else println(tag)
+    }
+}
+
+fun startWith(start: Start, tag: String, block: () -> Unit) {
+    start(block, tag)
+}

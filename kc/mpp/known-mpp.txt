@@ -1,11 +1,4 @@
-# The differences between stock detekt-cli 2.0.0-alpha.6 with a module per
-# fragment (want-mpp.txt) and this branch on kc, on kc/mpp with its
-# fragments: "- " a stock finding kc lacks, "+ " one it has more.
-#
-# Changes in detekt since alpha.6, whose stock the want files come from:
-# OneTopLevelClassOrObjectPerFile is a rule alpha.6 lacks, and
-# UnnecessaryFullyQualifiedName now reports a name whose simple name would
-# be the declaration itself (detekt#9581).
-+ common/mpp/Expects.kt:16:14 OneTopLevelClassOrObjectPerFile
-+ jvm/mpp/Actuals.kt:17:15 OneTopLevelClassOrObjectPerFile
-+ jvm/kotlinx/coroutines/Exceptions.kt:3:49 UnnecessaryFullyQualifiedName
+# The differences between stock detekt-cli, built from detekt's main, with
+# a module per fragment (want-mpp.txt, bench/stock-want.sh) and this
+# branch on kc, on kc/mpp with its fragments: "- " a stock finding kc
+# lacks, "+ " one it has more. None now.
