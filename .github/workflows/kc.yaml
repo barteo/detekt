@@ -6,9 +6,9 @@ name: detekt on kc
 
 on:
   push:
-    branches: [kc-analysis-api]
+    branches: [kc-analysis-engine]
   pull_request:
-    branches: [kc-analysis-api]
+    branches: [kc-analysis-engine]
   workflow_dispatch:
 
 permissions:

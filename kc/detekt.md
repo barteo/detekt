@@ -104,7 +104,7 @@ its errors when it analyzes the sources.
 
 ```
 detekt-cli (this branch)      jvm/kc-aa                              Go: libkc.so
-  EnvironmentAware ──► KcStandalone.open: PSI, project
+  KcAnalysisEngine ──► KcStandalone.open: PSI, project
   rules: analyze(e){} ──► KcSessionProvider ─► KaSession proxy   JNI   internal/kaops
                           KcAnalysis + KcLint: symbols,       ◄──►      └─ analysis/ka
                           types, calls, facts                             (check + facts)

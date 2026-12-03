@@ -1,9 +1,10 @@
 # detekt on kc
 
-This branch (`kc-analysis-api`) is detekt's `main` plus kc's changes to it,
-and the commits adding this directory. With
-the changes, detekt-cli analyzes on
-[kc](https://github.com/barteo/kotlin-compiler-go)'s Analysis API session
+This branch (`kc-analysis-engine`) is detekt's `main` plus its pluggable
+analysis engine, and the commits adding this directory. detekt-cli analyzes
+through an `AnalysisEngine` (`detekt-kotlin-analysis-engine`), and this
+build's is `KcAnalysisEngine` (`detekt-kotlin-analysis-engine-kc`), which
+opens [kc](https://github.com/barteo/kotlin-compiler-go)'s Analysis API session
 (`jvm/kc-aa`'s `KcStandalone`) instead of the Analysis API's standalone one.
 kc answers the session from its own analysis of the sources, in Go, some 5–6×
 faster than stock detekt with `--parallel`. [`detekt.md`](detekt.md)
@@ -20,7 +21,8 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
 - **`build.sh`** compiles the modules detekt-cli runs with kotlinc of kc's
   Kotlin version (2.4.21 at kc 2.4.21-3), one at a time, against kc's Analysis
   API jar of that version (kc's `jvm/aa-api`) and `kc-aa.jar`. The modules are the API, core, parser, psi utilities, metrics,
-  tooling, utils, the rule sets, the reports and the command line.
+  tooling, utils, the analysis engine and its kc implementation, the rule
+  sets, the reports and the command line.
 - No Gradle is involved. It does two things detekt's Gradle build does:
   - It writes detekt-api's `BuildConfig`.
   - It runs the Poko compiler plugin on detekt-api.
@@ -56,7 +58,8 @@ detekt's Gradle build depends on kc's published artifacts
   2.4.21, and `kotlin-compiler` 2.4.21. It brings libkc's natives jar for the
   host at runtime; `-Pkc.natives=linux-x86_64,macos-aarch64,...` names other
   platforms. `detekt-kotlin-analysis-api-standalone` is gone, and so is the
-  JetBrains repository.
+  JetBrains repository: `detekt-kotlin-analysis-engine-kc` is the engine
+  `detekt-core` takes at runtime.
 - The tests analyze on kc too: `KotlinAnalysisApiEngine` (detekt-test-utils)
   writes each snippet to a directory of its own and opens a `KcStandalone`
   session over it. `KtTestCompiler` and the documentation generator need only

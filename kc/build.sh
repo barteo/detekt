@@ -138,9 +138,14 @@ pokoAnnotations=$out/m2/poko-annotations-jvm-0.23.1.jar
 
 # detekt's modules, in dependency order. detekt-report-complexity is only
 # on the class path the HTML and Markdown reports compile against, as in
-# detekt's Gradle build: it isn't in the jar.
+# detekt's Gradle build: it isn't in the jar. detekt-core analyzes through
+# the AnalysisEngine of detekt-kotlin-analysis-engine, which
+# detekt-kotlin-analysis-engine-kc implements on kc-aa, the engine its
+# service file names (detekt-kotlin-analysis-api has no sources: it only
+# brings the Analysis API).
 modules=(
-	detekt-utils detekt-parser detekt-psi-utils detekt-api detekt-tooling detekt-metrics detekt-suppressors detekt-core
+	detekt-utils detekt-parser detekt-psi-utils detekt-api detekt-tooling detekt-metrics detekt-suppressors
+	detekt-kotlin-analysis-engine detekt-kotlin-analysis-engine-kc detekt-core
 	detekt-rules-complexity detekt-rules-coroutines detekt-rules-comments detekt-rules-empty-blocks
 	detekt-rules-potential-bugs detekt-rules-exceptions detekt-rules-naming detekt-rules-performance
 	detekt-rules-standard-library detekt-rules-style
