@@ -2,7 +2,7 @@
 # build.sh builds detekt on kc: detekt-cli from the sources of this
 # checkout of detekt (its main and kc's changes to it), compiled with
 # kotlinc against kc's Analysis API (jvm/kc-aa in kotlin-compiler-go) and
-# the Analysis API 2.5.0-RC2 jar kc's jvm/aa-api builds. kc answers the
+# the Analysis API jar kc's jvm/aa-api builds. kc answers the
 # Analysis API session detekt's rules analyze in (kc/detekt.md).
 #
 #	kc/build.sh [test]
@@ -68,10 +68,13 @@ if [ ! -s "$kcaa/build/kc-aa.jar" ] || [ ! -s "$kcaa/build/libkc.so" ] ||
 	"$kcaa/build.sh" >/dev/null
 fi
 lib=$kc/jvm/ksp/build/aa/m2
-aa=$kc/jvm/ksp/build/aa/kc-aa-api-2.5.0-RC2.jar
-kotlin=$lib/kotlin-compiler-2.5.0-RC2.jar:$lib/kotlin-stdlib-2.5.0-RC2.jar:$lib/kotlin-reflect-2.5.0-RC2.jar
+# The Kotlin version of kc's Analysis API jar and of its libraries, as
+# kc's jvm/aa-api/build.sh pins it.
+kotlin_version=$(sed -n 's/^VERSION=//p' "$kc/jvm/aa-api/build.sh")
+aa=$kc/jvm/ksp/build/aa/kc-aa-api-${kotlin_version}.jar
+kotlin=$lib/kotlin-compiler-${kotlin_version}.jar:$lib/kotlin-stdlib-${kotlin_version}.jar:$lib/kotlin-reflect-${kotlin_version}.jar
 runtime=$kotlin:$lib/kotlinx-coroutines-core-jvm-1.8.0.jar:$lib/annotations-23.0.0.jar:$lib/caffeine-2.9.3.jar
-kotlinc() { java -Xmx3g -cp "$lib/kotlin-compiler-2.5.0-RC2.jar:$lib/kotlin-stdlib-2.5.0-RC2.jar:$lib/kotlin-reflect-2.5.0-RC2.jar:$lib/kotlinx-coroutines-core-jvm-1.8.0.jar:$lib/annotations-23.0.0.jar" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect "$@"; }
+kotlinc() { java -Xmx3g -cp "$lib/kotlin-compiler-${kotlin_version}.jar:$lib/kotlin-stdlib-${kotlin_version}.jar:$lib/kotlin-reflect-${kotlin_version}.jar:$lib/kotlinx-coroutines-core-jvm-1.8.0.jar:$lib/annotations-23.0.0.jar" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect "$@"; }
 
 # fetch PATH downloads PATH from Maven Central into build/m2, retrying on
 # the 429s it sends to busy clients.
@@ -136,7 +139,7 @@ for m in "${modules[@]}"; do
 
 		internal object BuildConfig {
 		    const val DETEKT_VERSION: String = "$version"
-		    const val KOTLIN_IMPLEMENTATION_VERSION: String = "2.5.0-RC2"
+		    const val KOTLIN_IMPLEMENTATION_VERSION: String = "${kotlin_version}"
 		}
 		EOF
 		srcs="$srcs $out/gen/$m/BuildConfig.kt"
@@ -145,7 +148,7 @@ for m in "${modules[@]}"; do
 		cp=$cp:$pokoAnnotations
 	fi
 	echo "build.sh: $m" >&2
-	# kotlin-compiler 2.5.0-RC2 puts the message collector key and the
+	# kotlin-compiler 2.5 puts the message collector key and the
 	# K1 API that the psi utilities still use behind opt-ins, and marks
 	# experimental some of the PSI (KtResolvable) that 2.4.10, detekt's,
 	# doesn't.
@@ -197,7 +200,7 @@ fixture() {
 	local name=$1 root=$2 want=$3 inputs=$4 fragments=${5:-} dir=$out/test/$1 known
 	mkdir -p "$dir"
 	KC_JAVA_OPTS="${fragments:+-Ddetekt.fragments=$fragments }${KC_JAVA_OPTS:-}" KC_DETEKT_OUT=$out \
-		"$here/run.sh" -i "$inputs" --analysis-mode full --all-rules -cp "$lib/kotlin-stdlib-2.5.0-RC2.jar" \
+		"$here/run.sh" -i "$inputs" --analysis-mode full --all-rules -cp "$lib/kotlin-stdlib-${kotlin_version}.jar" \
 		--jdk-home "$java_home" -r checkstyle:"$dir/findings.xml" > "$dir/run.txt" 2>&1 || true
 	[ -s "$dir/findings.xml" ] || { cat "$dir/run.txt" >&2; echo "build.sh: detekt wrote no report on $name" >&2; exit 1; }
 	# detekt reports paths relative to the working directory.
