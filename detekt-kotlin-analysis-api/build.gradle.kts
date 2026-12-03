@@ -15,3 +15,16 @@ dependencies {
 java {
     targetCompatibility = JavaVersion.VERSION_17
 }
+
+dependencyAnalysis {
+    issues {
+        // This module has no code: it only gives the rest of the build kc-aa-api, with what kc-aa-api needs at
+        // runtime, under detekt's name.
+        onUnusedDependencies {
+            exclude("io.github.barteo.kc:kc-aa-api")
+        }
+        onUsedTransitiveDependencies {
+            severity("ignore")
+        }
+    }
+}

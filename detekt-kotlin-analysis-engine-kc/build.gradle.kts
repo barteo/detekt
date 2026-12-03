@@ -37,6 +37,7 @@ fun hostPlatform(): String {
 dependencies {
     api(projects.detektKotlinAnalysisEngine)
     api(projects.detektKotlinAnalysisApi)
+    api(libs.kotlin.compiler)
     implementation(libs.kc.aa)
     kcNatives.forEach { platform ->
         runtimeOnly(variantOf(libs.kc.libkc) { classifier("natives-$platform") })
