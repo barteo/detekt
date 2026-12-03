@@ -36,8 +36,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 kotlinc() {
 	if [ -n "${KOTLINC:-}" ]; then
 		"$KOTLINC" "$@"
-	elif command -v kotlinc >/dev/null; then
-		command kotlinc "$@"
+	elif type -P kotlinc >/dev/null; then
+		"$(type -P kotlinc)" "$@"
 	else
 		local cp
 		cp=$(tr ':' '\n' <"${KC_DETEKT_OUT:-$here/../build}/classpath.txt" |

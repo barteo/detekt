@@ -12,8 +12,9 @@
 # kc is the kotlin-compiler-go checkout in $KC_SRC, as it is, or else
 # $KC_REPO at $KC_VERSION, checked out shallow into build/kc and made again
 # when it is at another commit. KC_VERSION is a kc release, the tag it is
-# published under (2.4.21-3, as gradle/libs.versions.toml names it), or a
-# commit; the environment's KC_VERSION overrides the one pinned here:
+# published under, the version gradle/libs.versions.toml's kc names (such
+# as 2.4.21-3), or a commit; the environment's KC_VERSION overrides the
+# one pinned here:
 #
 #	KC_VERSION=2.4.21-3 kc/build.sh test
 #
