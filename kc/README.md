@@ -29,7 +29,11 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
   deprecation error: the three style rules that use it suppress
   `DEPRECATION_ERROR` too.
 - **kc:** `build.sh` takes it from `KC_SRC`, as it is. Without `KC_SRC`, it
-  checks out `KC_COMMIT` (pinned in `build.sh`) into `build/kc`. kc's
+  checks out `KC_VERSION` into `build/kc`: a kc release, the tag it is
+  published under (`2.4.21-3`), or a commit. `build.sh` pins one, and the
+  environment's overrides it (`KC_VERSION=2.4.21-3 kc/build.sh test`). The
+  Kotlin version of the Analysis API, `kotlin-compiler` and the stdlib it
+  builds with is kc's, `VERSION` in kc's `jvm/ksp/build.sh`. kc's
   `jvm/kc-aa/build.sh` builds `kc-aa.jar` and `libkc.so` there, which needs
   Go and Java 21.
 - `KC_DETEKT_OUT` puts the build somewhere other than `kc/build`. kc's
@@ -54,7 +58,8 @@ detekt's Gradle build depends on kc's published artifacts
 - Kotlin is 2.4.21 throughout, and `module.gradle.kts` passes the opt-ins
   `build.sh` passes.
 - kc's artifacts come from Maven Central, at the release `libs.versions.toml`
-  names (2.4.21-2, kc at d7ab92a, which `KC_COMMIT` in `build.sh` pins too).
+  names (2.4.21-2, kc at d7ab92a). `build.sh` pins a newer kc, on the
+  Analysis API 2.5.0-RC2, which no release has yet.
   To try an unreleased kc, publish it with kc's `jvm/kc-aa/package.sh` and
   `gradle -p jvm/publish publishToMavenLocal` (`KC_VERSION=<version>`), and
   add `mavenLocal()` to `settings.gradle.kts`'s repositories.
@@ -128,7 +133,7 @@ What kc needs besides:
   against `mpp/want-mpp.txt`, what multiplatform stock finds. Those come
   from stock only; `mpp/known-plain.txt` and `mpp/known-mpp.txt` list the
   known differences, each with its reason. The
-  `detekt on kc` workflow runs it against `KC_COMMIT`, and kc's CI runs it
+  `detekt on kc` workflow runs it against `KC_VERSION`, and kc's CI runs it
   against each of kc's pull requests.
 
 ## Comparing with stock
@@ -204,5 +209,5 @@ after them. Each commit's message says why it's needed.
    `DETEKT_SRC=<this clone> jvm/detekt/build.sh test` does the same.
 3. Push, and set `DETEKT_COMMIT` in kc's `jvm/detekt/build.sh` to the new
    head, so that kc's CI checks kc against it.
-4. When kc changes what detekt depends on, set `KC_COMMIT` here to a kc
-   commit that has it, so that this branch's CI follows.
+4. When kc changes what detekt depends on, set `KC_VERSION` here to a kc
+   release, or else a commit, that has it, so that this branch's CI follows.

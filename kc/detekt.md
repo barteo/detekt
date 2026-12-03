@@ -15,7 +15,7 @@ Both were run with `--analysis-mode full --all-rules` on a 4-core machine with
 `detekt-cli-2.0.0-alpha.6-all.jar` with `--parallel`. "On kc" is `run.sh`,
 which runs the rules with `--parallel`, built from this branch: detekt's
 `main` as of 2026-11-29, newer than alpha.6, on kc 2.4.21-2 (its commit
-d7ab92a, `KC_COMMIT` in [`build.sh`](build.sh)).
+d7ab92a, then `KC_VERSION` in [`build.sh`](build.sh)).
 Both used the same inputs, class path and `-opt-in`s.
 
 | Target | Files | Stock, `--parallel` | On kc | Speedup | Peak memory, stock | Peak memory, on kc | Findings that match plain stock | Findings that match multiplatform stock |

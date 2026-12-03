@@ -1,7 +1,7 @@
 name: detekt on kc
 
 # Builds detekt on kc (kc/build.sh) against kotlin-compiler-go at the
-# commit kc/build.sh pins (KC_COMMIT), and compares its findings over
+# release or commit kc/build.sh pins (KC_VERSION), and compares its findings over
 # kc/test/src with kc/test/want.txt.
 
 on:
@@ -30,14 +30,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # kc, where kc/build.sh checks it out: it uses a checkout at
-      # KC_COMMIT as it is.
-      - name: Read KC_COMMIT
+      # KC_VERSION, a tag or a commit, as it is.
+      - name: Read KC_VERSION
         id: kc
-        run: echo "commit=$(sed -n 's/^KC_COMMIT=//p' kc/build.sh)" >> "$GITHUB_OUTPUT"
+        run: echo "ref=$(sed -n 's/^KC_VERSION=\${KC_VERSION:-\(.*\)}$/\1/p' kc/build.sh)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: barteo/kotlin-compiler-go
-          ref: ${{ steps.kc.outputs.commit }}
+          ref: ${{ steps.kc.outputs.ref }}
           path: kc/build/kc
       - uses: actions/setup-go@v7
         with:

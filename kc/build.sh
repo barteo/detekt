@@ -2,15 +2,23 @@
 # build.sh builds detekt on kc: detekt-cli from the sources of this
 # checkout of detekt (its main and kc's changes to it), compiled with
 # kotlinc against kc's Analysis API (jvm/kc-aa in kotlin-compiler-go) and
-# the Analysis API 2.5.0-RC2 jar kc's jvm/aa-api builds. kc answers the
-# Analysis API session detekt's rules analyze in (kc/detekt.md).
+# the Analysis API jar kc's jvm/aa-api builds, of the Kotlin version that kc
+# is on (VERSION in its jvm/ksp/build.sh, 2.5.0-RC2 at the default
+# KC_VERSION). kc answers the Analysis API session detekt's rules analyze
+# in (kc/detekt.md).
 #
 #	kc/build.sh [test]
 #
 # kc is the kotlin-compiler-go checkout in $KC_SRC, as it is, or else
-# $KC_REPO at $KC_COMMIT, checked out shallow into build/kc and made again
-# when it is at another commit. kc's jvm/kc-aa/build.sh builds kc-aa.jar
-# and libkc.so there, which needs Go.
+# $KC_REPO at $KC_VERSION, checked out shallow into build/kc and made again
+# when it is at another commit. KC_VERSION is a kc release, the tag it is
+# published under (2.4.21-3, as gradle/libs.versions.toml names it), or a
+# commit; the environment's KC_VERSION overrides the one pinned here:
+#
+#	KC_VERSION=2.4.21-3 kc/build.sh test
+#
+# kc's jvm/kc-aa/build.sh builds kc-aa.jar and libkc.so there, which needs
+# Go.
 #
 # It writes, into $KC_DETEKT_OUT (default kc/build), detekt.jar and
 # classpath.txt, the class path run.sh runs it with.
@@ -32,7 +40,8 @@
 set -euo pipefail
 
 KC_REPO=https://github.com/barteo/kotlin-compiler-go.git
-KC_COMMIT=bfe2bd7e747883aa30f57ac5003ea9627c13a328
+# No release has the Analysis API 2.5.0-RC2 yet: a commit of kc's main.
+KC_VERSION=${KC_VERSION:-bfe2bd7e747883aa30f57ac5003ea9627c13a328}
 MAVEN=${MAVEN_REPO:-https://repo1.maven.org/maven2}
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -44,19 +53,30 @@ export JAVA_TOOL_OPTIONS=${KC_JAVA_TOOL_OPTIONS:-}
 java_home=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
 mode=${1:-}
 
-# kc: $KC_SRC, or $KC_COMMIT, shallow.
+# kc: $KC_SRC, or $KC_VERSION, a tag or a commit, shallow. A checkout
+# that has KC_VERSION, as a tag or a commit, at its HEAD is kept, as the
+# workflow's is.
 if [ -n "${KC_SRC:-}" ]; then
 	kc=$(cd "$KC_SRC" && pwd)
 else
 	kc=$out/kc
-	if [ "$(git -C "$kc" rev-parse -q --verify HEAD 2>/dev/null)" != "$KC_COMMIT" ]; then
+	want=$(git -C "$kc" rev-parse -q --verify "$KC_VERSION^{commit}" 2>/dev/null || true)
+	if [ -z "$want" ] || [ "$(git -C "$kc" rev-parse -q --verify HEAD 2>/dev/null)" != "$want" ]; then
 		rm -rf "$kc"
 		git init -q "$kc"
 		git -C "$kc" remote add origin "$KC_REPO"
-		git -C "$kc" fetch -q --depth 1 origin "$KC_COMMIT"
-		git -C "$kc" checkout -q --detach "$KC_COMMIT"
+		if [[ $KC_VERSION =~ ^[0-9a-f]{40}$ ]]; then
+			git -C "$kc" fetch -q --depth 1 origin "$KC_VERSION"
+		else
+			git -C "$kc" fetch -q --depth 1 origin "+refs/tags/$KC_VERSION:refs/tags/$KC_VERSION" ||
+				{ echo "build.sh: kc has no release $KC_VERSION (a tag of $KC_REPO), nor is it a full commit hash" >&2; exit 1; }
+		fi
+		git -C "$kc" checkout -q --detach "$KC_VERSION^{commit}"
 	fi
 fi
+# The Kotlin version kc is on: that of its Analysis API and kotlin-compiler.
+kv=$(sed -n 's/^VERSION=//p' "$kc/jvm/ksp/build.sh")
+[ -n "$kv" ] || { echo "build.sh: no VERSION in $kc/jvm/ksp/build.sh" >&2; exit 1; }
 
 # kc's Analysis API: kc-aa.jar and libkc.so, built again if their sources
 # are newer.
@@ -68,10 +88,10 @@ if [ ! -s "$kcaa/build/kc-aa.jar" ] || [ ! -s "$kcaa/build/libkc.so" ] ||
 	"$kcaa/build.sh" >/dev/null
 fi
 lib=$kc/jvm/ksp/build/aa/m2
-aa=$kc/jvm/ksp/build/aa/kc-aa-api-2.5.0-RC2.jar
-kotlin=$lib/kotlin-compiler-2.5.0-RC2.jar:$lib/kotlin-stdlib-2.5.0-RC2.jar:$lib/kotlin-reflect-2.5.0-RC2.jar
+aa=$kc/jvm/ksp/build/aa/kc-aa-api-$kv.jar
+kotlin=$lib/kotlin-compiler-$kv.jar:$lib/kotlin-stdlib-$kv.jar:$lib/kotlin-reflect-$kv.jar
 runtime=$kotlin:$lib/kotlinx-coroutines-core-jvm-1.8.0.jar:$lib/annotations-23.0.0.jar:$lib/caffeine-2.9.3.jar
-kotlinc() { java -Xmx3g -cp "$lib/kotlin-compiler-2.5.0-RC2.jar:$lib/kotlin-stdlib-2.5.0-RC2.jar:$lib/kotlin-reflect-2.5.0-RC2.jar:$lib/kotlinx-coroutines-core-jvm-1.8.0.jar:$lib/annotations-23.0.0.jar" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect "$@"; }
+kotlinc() { java -Xmx3g -cp "$kotlin:$lib/kotlinx-coroutines-core-jvm-1.8.0.jar:$lib/annotations-23.0.0.jar" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect "$@"; }
 
 # fetch PATH downloads PATH from Maven Central into build/m2, retrying on
 # the 429s it sends to busy clients.
@@ -136,7 +156,7 @@ for m in "${modules[@]}"; do
 
 		internal object BuildConfig {
 		    const val DETEKT_VERSION: String = "$version"
-		    const val KOTLIN_IMPLEMENTATION_VERSION: String = "2.5.0-RC2"
+		    const val KOTLIN_IMPLEMENTATION_VERSION: String = "$kv"
 		}
 		EOF
 		srcs="$srcs $out/gen/$m/BuildConfig.kt"
@@ -197,7 +217,7 @@ fixture() {
 	local name=$1 root=$2 want=$3 inputs=$4 fragments=${5:-} dir=$out/test/$1 known
 	mkdir -p "$dir"
 	KC_JAVA_OPTS="${fragments:+-Ddetekt.fragments=$fragments }${KC_JAVA_OPTS:-}" KC_DETEKT_OUT=$out \
-		"$here/run.sh" -i "$inputs" --analysis-mode full --all-rules -cp "$lib/kotlin-stdlib-2.5.0-RC2.jar" \
+		"$here/run.sh" -i "$inputs" --analysis-mode full --all-rules -cp "$lib/kotlin-stdlib-$kv.jar" \
 		--jdk-home "$java_home" -r checkstyle:"$dir/findings.xml" > "$dir/run.txt" 2>&1 || true
 	[ -s "$dir/findings.xml" ] || { cat "$dir/run.txt" >&2; echo "build.sh: detekt wrote no report on $name" >&2; exit 1; }
 	# detekt reports paths relative to the working directory.
