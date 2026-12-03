@@ -238,6 +238,10 @@ detekt {
     // Specify the base path for file paths in the formatted reports. 
     // If not set, all file paths reported will be absolute file path.
     basePath = projectDir
+
+    // The id of the analysis engine to analyze with. By default, the only engine on detekt's classpath.
+    // See "Using another analysis engine".
+    analysisEngine = "standalone"
 }
 ```
 
@@ -299,6 +303,10 @@ detekt {
     // Specify the base path for file paths in the formatted reports. 
     // If not set, all file paths reported will be absolute file path.
     basePath.set(projectDir)
+
+    // The id of the analysis engine to analyze with. By default, the only engine on detekt's classpath.
+    // See "Using another analysis engine".
+    analysisEngine = "standalone"
 }
 ```
 
@@ -496,6 +504,29 @@ tasks.named("check").configure {
 ```
 
 Instead of disabling detekt for the check task, you may want to use the [baseline feature](../introduction/baseline.mdx).
+
+### <a name="analysis-engine">Using another analysis engine</a>
+
+detekt analyzes code on an analysis engine: it builds the PSI of the sources and the
+[Kotlin Analysis API](https://kotlin.github.io/analysis-api/) session that rules resolve types with. By default, the
+engine is `standalone`, the Analysis API's standalone session, which `dev.detekt:detekt-kotlin-analysis-engine-standalone`
+brings to the `detekt` configuration.
+
+An engine implements `dev.detekt.analysis.engine.AnalysisEngine` from `dev.detekt:detekt-kotlin-analysis-engine` and
+brings the implementation of the Analysis API its sessions answer. As a classpath can hold only one implementation of
+the Analysis API, another engine replaces the default one in the `detekt` configuration rather than sitting next to it:
+
+```kotlin
+configurations.detekt {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("dev.detekt:detekt-kotlin-analysis-engine-standalone"))
+            .using(module("com.example:my-analysis-engine:1.0.0"))
+    }
+}
+```
+
+detekt uses the only engine on its classpath. If there are several, it uses the one whose id `analysisEngine`
+(`--analysis-engine` on the command line) names, or `standalone` without it.
 
 ## <a name="idea">Integrating detekt inside your IntelliJ IDEA</a>
 

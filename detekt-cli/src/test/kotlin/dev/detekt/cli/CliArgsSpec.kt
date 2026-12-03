@@ -472,6 +472,21 @@ internal class CliArgsSpec {
     }
 
     @Nested
+    inner class `Analysis engine` {
+        @Test
+        fun `is not selected by default`() {
+            assertThat(parseArguments(emptyArray()).toSpec().compilerSpec.analysisEngine).isNull()
+        }
+
+        @Test
+        fun `is selected with --analysis-engine`() {
+            val spec = parseArguments(arrayOf("--analysis-engine", "custom")).toSpec()
+
+            assertThat(spec.compilerSpec.analysisEngine).isEqualTo("custom")
+        }
+    }
+
+    @Nested
     inner class Reports {
         @Test
         fun `fails when there is no separator`() {

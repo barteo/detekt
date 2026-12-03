@@ -76,6 +76,7 @@ internal fun CliArgs.createSpec(output: Appendable, error: Appendable): Processi
             classpath = args.classpath
             jdkHome = args.jdkHome
             freeCompilerArgs = args.freeCompilerArgs
+            analysisEngine = args.analysisEngine
         }
     }
 }

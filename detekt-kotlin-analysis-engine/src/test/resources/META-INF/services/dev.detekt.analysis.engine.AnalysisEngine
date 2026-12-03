@@ -1,0 +1,2 @@
+dev.detekt.analysis.engine.DefaultEngine
+dev.detekt.analysis.engine.OtherEngine

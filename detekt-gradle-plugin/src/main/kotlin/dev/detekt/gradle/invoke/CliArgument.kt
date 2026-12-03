@@ -26,6 +26,7 @@ private const val API_VERSION_PARAMETER = "--api-version"
 private const val LANGUAGE_VERSION_PARAMETER = "--language-version"
 private const val JVM_TARGET_PARAMETER = "--jvm-target"
 private const val JDK_HOME_PARAMETER = "--jdk-home"
+private const val ANALYSIS_ENGINE_PARAMETER = "--analysis-engine"
 private const val BASE_PATH_PARAMETER = "--base-path"
 private const val OPT_IN_PARAMETER = "-opt-in"
 private const val NO_JDK_PARAMETER = "-no-jdk"
@@ -82,6 +83,10 @@ internal data class JvmTargetArgument(val jvmTarget: String?) : CliArgument {
 
 internal data class JdkHomeArgument(val jdkHome: DirectoryProperty) : CliArgument {
     override fun toArgument() = jdkHome.orNull?.let { listOf(JDK_HOME_PARAMETER, it.toString()) }.orEmpty()
+}
+
+internal data class AnalysisEngineArgument(val analysisEngine: String?) : CliArgument {
+    override fun toArgument() = analysisEngine?.let { listOf(ANALYSIS_ENGINE_PARAMETER, it) }.orEmpty()
 }
 
 internal data class BaselineArgument(val baseline: RegularFile?) : CliArgument {

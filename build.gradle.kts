@@ -9,6 +9,7 @@ plugins {
 
 dependencies {
     dokka(projects.detektApi)
+    dokka(projects.detektKotlinAnalysisEngine)
     dokka(projects.detektPsiUtils)
     dokka(projects.detektTest)
     dokka(projects.detektTestAssertj)

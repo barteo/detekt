@@ -99,6 +99,7 @@ public abstract interface class dev/detekt/tooling/api/spec/BaselineSpec {
 }
 
 public abstract interface class dev/detekt/tooling/api/spec/CompilerSpec {
+	public fun getAnalysisEngine ()Ljava/lang/String;
 	public abstract fun getApiVersion ()Ljava/lang/String;
 	public abstract fun getClasspath ()Ljava/util/List;
 	public abstract fun getFreeCompilerArgs ()Ljava/util/List;
@@ -237,12 +238,14 @@ public final class dev/detekt/tooling/dsl/CompilerSpecBuilder : dev/detekt/tooli
 	public fun <init> ()V
 	public fun build ()Ldev/detekt/tooling/api/spec/CompilerSpec;
 	public synthetic fun build ()Ljava/lang/Object;
+	public final fun getAnalysisEngine ()Ljava/lang/String;
 	public final fun getApiVersion ()Ljava/lang/String;
 	public final fun getClasspath ()Ljava/util/List;
 	public final fun getFreeCompilerArgs ()Ljava/util/List;
 	public final fun getJdkHome ()Ljava/nio/file/Path;
 	public final fun getJvmTarget ()Ljava/lang/String;
 	public final fun getLanguageVersion ()Ljava/lang/String;
+	public final fun setAnalysisEngine (Ljava/lang/String;)V
 	public final fun setApiVersion (Ljava/lang/String;)V
 	public final fun setClasspath (Ljava/util/List;)V
 	public final fun setFreeCompilerArgs (Ljava/util/List;)V

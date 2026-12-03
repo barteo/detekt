@@ -12,9 +12,10 @@ class CompilerSpecBuilder : Builder<CompilerSpec> {
     var classpath: List<Path> = emptyList()
     var jdkHome: Path? = null
     var freeCompilerArgs: List<String> = emptyList()
+    var analysisEngine: String? = null
 
     override fun build(): CompilerSpec =
-        CompilerModel(jvmTarget, languageVersion, apiVersion, classpath, jdkHome, freeCompilerArgs)
+        CompilerModel(jvmTarget, languageVersion, apiVersion, classpath, jdkHome, freeCompilerArgs, analysisEngine)
 }
 
 private data class CompilerModel(
@@ -24,4 +25,5 @@ private data class CompilerModel(
     override val classpath: List<Path>,
     override val jdkHome: Path?,
     override val freeCompilerArgs: List<String>,
+    override val analysisEngine: String?,
 ) : CompilerSpec

@@ -37,4 +37,11 @@ interface CompilerSpec {
      * Options to pass to the Kotlin compiler.
      */
     val freeCompilerArgs: List<String>
+
+    /**
+     * The id of the analysis engine to analyze with, or `null` to select the engine on the class path: the only one,
+     * or the default one if there are several.
+     */
+    val analysisEngine: String?
+        get() = null
 }
