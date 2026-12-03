@@ -43,7 +43,9 @@ class AnalysisEngineSpec {
         fun `fails for an id without engines`() {
             assertThatIllegalStateException()
                 .isThrownBy { select(emptyList(), "missing") }
-                .withMessage("Analysis engine 'missing' was requested, but there is no analysis engine on the class path.")
+                .withMessage(
+                    "Analysis engine 'missing' was requested, but there is no analysis engine on the class path."
+                )
         }
 
         @Test
