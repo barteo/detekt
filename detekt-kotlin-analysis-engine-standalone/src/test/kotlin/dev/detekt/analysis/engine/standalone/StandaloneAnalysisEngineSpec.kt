@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.toPath
 import kotlin.io.path.writeText
 
 class StandaloneAnalysisEngineSpec {
@@ -76,6 +77,6 @@ class StandaloneAnalysisEngineSpec {
     class Counter
 
     private companion object {
-        val kotlinStdlib: Path = Path(CharRange::class.java.protectionDomain.codeSource.location.path)
+        val kotlinStdlib: Path = CharRange::class.java.protectionDomain.codeSource.location.toURI().toPath()
     }
 }
