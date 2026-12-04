@@ -194,7 +194,9 @@ These are the known causes of the differences that remain:
   [How it works](#how-it-works), not FIR's resolution itself. Where FIR
   goes further, they differ:
   - A `try` whose body calls an ambiguous function is of type `Nothing` to
-    FIR, so the code after it is unreachable. kc doesn't type it so.
+    both, so the code after it is unreachable. Of an annotated statement
+    after it, FIR reports the expression, kc the statement, from its
+    annotation.
   - A use of an `actual` top-level property with an `expect` one is
     ambiguous to FIR, and not to kc.
   - The others on kotlinx-coroutines-core haven't been traced one by one.
