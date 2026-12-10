@@ -20,8 +20,9 @@ val generatedDocumentationFiles = configurations.resolvable("generatedDocumentat
 }
 
 dependencies {
-    implementation(libs.kotlin.compiler)
     implementation(projects.detektApi)
+    implementation(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
+    implementation(libs.kotlin.analysisApiSurface)
     implementation(projects.detektKotlinAnalysisEngine)
     runtimeOnly(projects.detektKotlinAnalysisEngineStandalone)
     detektCli(projects.detektCli)

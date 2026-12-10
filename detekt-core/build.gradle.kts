@@ -14,9 +14,11 @@ val generatedDeprecationsFiles = configurations.resolvable("generatedDeprecation
 dependencies {
     api(projects.detektApi)
     api(projects.detektTooling)
-    api(libs.kotlin.compiler)
+    api(libs.kotlin.analysisApiImplementation)
+    compileOnly(libs.kotlin.analysisApiIntellijImplementationComponents)
+    implementation(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
+    api(libs.kotlin.analysisApiSurface)
     implementation(projects.detektKotlinAnalysisEngine)
-    compileOnly(projects.detektKotlinAnalysisApi)
     runtimeOnly(projects.detektKotlinAnalysisEngineStandalone)
     implementation(libs.snakeyaml.engine)
     implementation(libs.kotlin.reflect)

@@ -4,9 +4,10 @@ plugins {
 
 dependencies {
     api(projects.detektKotlinAnalysisEngine)
-    api(libs.kotlin.compiler)
-    implementation(projects.detektKotlinAnalysisApi)
-    implementation(projects.detektKotlinAnalysisApiStandalone)
+    api(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
+    api(libs.kotlin.analysisApiSurface)
+    implementation(libs.kotlin.analysisApiStandaloneSurface)
+    runtimeOnly(libs.kotlin.analysisApiStandaloneImplementation)
 
     testImplementation(libs.assertj.core)
 }

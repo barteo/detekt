@@ -9,7 +9,7 @@ import dev.detekt.analysis.engine.AnalysisSession
 import dev.detekt.analysis.engine.ProjectServices
 import org.jetbrains.kotlin.analysis.api.standalone.StandaloneAnalysisAPISessionBuilder
 import org.jetbrains.kotlin.analysis.api.standalone.buildStandaloneAnalysisAPISession
-import org.jetbrains.kotlin.analysis.project.structure.builder.KtModuleProviderBuilder
+import org.jetbrains.kotlin.analysis.project.structure.builder.KaModuleContainerBuilder
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtLibraryModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSdkModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
@@ -45,7 +45,7 @@ class StandaloneAnalysisEngine : AnalysisEngine {
     }
 }
 
-private fun KtModuleProviderBuilder.addSourceModule(module: AnalysisModule, targetPlatform: TargetPlatform) {
+private fun KaModuleContainerBuilder.addSourceModule(module: AnalysisModule, targetPlatform: TargetPlatform) {
     val jdk = module.jdkHome?.let { jdkHome ->
         buildKtSdkModule {
             addBinaryRootsFromJdkHome(jdkHome, isJre = false)
