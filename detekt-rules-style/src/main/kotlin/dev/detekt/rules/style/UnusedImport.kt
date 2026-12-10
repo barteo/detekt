@@ -211,8 +211,8 @@ class UnusedImport(config: Config) :
                 importedReference?.getQualifiedElementSelector() as? KtReferenceExpression
                     ?: return emptySet()
             return analyze(selector) {
-                @Suppress("DEPRECATION", "DEPRECATION_ERROR")
-                (selector.reference as? KtSimpleNameReference)
+                @Suppress("DEPRECATION")
+                (selector.reference as? KaBaseSimpleNameReference)
                     ?.resolveToSymbols()
                     ?.flatMapTo(mutableSetOf()) { it.fqNamesForImport }
                     .orEmpty()
