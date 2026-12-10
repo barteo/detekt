@@ -9,22 +9,26 @@ import dev.detekt.parser.DetektPomModel
 import dev.detekt.tooling.api.spec.CompilerSpec
 import dev.detekt.tooling.api.spec.LoggingSpec
 import dev.detekt.tooling.api.spec.ProjectSpec
-import io.github.barteo.kc.aa.KcFragment
-import io.github.barteo.kc.aa.KcModuleConfig
-import io.github.barteo.kc.aa.KcStandalone
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.projectStructure.KaSourceModule
+import org.jetbrains.kotlin.analysis.api.standalone.buildStandaloneAnalysisAPISession
+import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtLibraryModule
+import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSdkModule
+import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
 import org.jetbrains.kotlin.cli.common.config.kotlinSourceRoots
 import org.jetbrains.kotlin.cli.jvm.config.jvmClasspathRoots
-import org.jetbrains.kotlin.config.AnalysisFlags
 import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.config.JvmTarget
 import org.jetbrains.kotlin.config.LanguageVersionSettings
 import org.jetbrains.kotlin.config.friendPaths
 import org.jetbrains.kotlin.config.jdkHome
 import org.jetbrains.kotlin.config.jvmTarget
 import org.jetbrains.kotlin.config.languageVersionSettings
+import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
 import org.jetbrains.kotlin.psi.KtFile
-import java.io.File
 import java.io.OutputStream
 import java.io.PrintStream
+import kotlin.io.path.Path
 
 interface EnvironmentAware {
     val languageVersionSettings: LanguageVersionSettings
@@ -37,11 +41,8 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
 
     private val printStream = if (loggingSpec.debug) loggingSpec.errorChannel.asPrintStream() else NullPrintStream
 
-    // -Ddetekt.fragments=common=DIR;jvm=DIR:common: the module's
-    // multiplatform fragments, each one's root and those it refines, which
-    // kc checks as K2 checks each fragment. Without them, the module is one
-    // platform compilation, as stock detekt-cli analyzes it.
-    private val fragments = KcFragment.parse(System.getProperty("detekt.fragments"))
+    // This lateinit var can be changed to val if https://github.com/JetBrains/kotlin/pull/5703 is merged
+    private lateinit var sourceModule: KaSourceModule
 
     private val configuration: CompilerConfiguration = createCompilerConfiguration(
         projectSpec.inputPaths.toList(),
@@ -50,7 +51,7 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
         compilerSpec.languageVersion,
         compilerSpec.jvmTarget,
         compilerSpec.jdkHome,
-        if (fragments.isEmpty()) compilerSpec.freeCompilerArgs else compilerSpec.freeCompilerArgs + "-Xmulti-platform",
+        compilerSpec.freeCompilerArgs,
         printStream,
     )
 
@@ -59,34 +60,63 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
     override val languageVersionSettings: LanguageVersionSettings
         get() = configuration.languageVersionSettings
 
+    @OptIn(KaExperimentalApi::class)
     override val ktFiles: List<KtFile>
-        get() = session.ktFiles
-
-    // kc's Analysis API session (kotlin-compiler-go's jvm/kc-aa) stands in for
-    // the standalone one: the source module, with the JDK, the friend paths
-    // and the class path its dependencies.
-    private val session: KcStandalone.Session
+        get() = sourceModule.psiRoots.filterIsInstance<KtFile>()
 
     init {
-        val languageVersionSettings = configuration.languageVersionSettings
-        session = KcStandalone.open(
-            disposable,
-            KcModuleConfig(
-                moduleName = "source",
-                sourceRoots = configuration.kotlinSourceRoots.map { File(it.path) },
-                libraries = configuration.jvmClasspathRoots,
-                friends = configuration.friendPaths.map(::File),
-                jdkHome = configuration.jdkHome,
-                jvmTarget = configuration.jvmTarget?.description,
-                optIns = languageVersionSettings.getFlag(AnalysisFlags.optIn),
-                languageVersionSettings = languageVersionSettings,
-                fragments = fragments,
-            ),
-        )
+        buildStandaloneAnalysisAPISession(disposable) {
+            // Required for autocorrect support
+            registerProjectService(TreeAspect::class.java)
+            registerProjectService(PomModel::class.java, DetektPomModel(project))
 
-        // Required for autocorrect support
-        session.registerProjectService(TreeAspect::class.java)
-        session.registerProjectService(PomModel::class.java, DetektPomModel(session.project))
+            buildKtModuleProvider {
+                val targetPlatform =
+                    JvmPlatforms.jvmPlatformByTargetVersion(configuration.jvmTarget ?: JvmTarget.DEFAULT)
+                platform = targetPlatform
+
+                val jdk = configuration.jdkHome?.let { jdkHome ->
+                    buildKtSdkModule {
+                        addBinaryRootsFromJdkHome(jdkHome.toPath(), isJre = false)
+                        platform = targetPlatform
+                        libraryName = "jdk"
+                    }
+                }
+
+                val friends = configuration.friendPaths.takeIf { it.isNotEmpty() }
+                    ?.let { paths ->
+                        buildKtLibraryModule {
+                            platform = targetPlatform
+                            paths.forEach { addBinaryRoot(Path(it)) }
+                            libraryName = "friendDependencies"
+                        }
+                    }
+
+                val dependencies = buildKtLibraryModule {
+                    platform = targetPlatform
+                    addBinaryRoots(configuration.jvmClasspathRoots.map { it.toPath() })
+                    libraryName = "regularDependencies"
+                }
+
+                sourceModule = buildKtSourceModule {
+                    addSourceRoots(configuration.kotlinSourceRoots.map { Path(it.path) })
+                    platform = targetPlatform
+                    moduleName = "source"
+
+                    jdk?.let { addRegularDependency(it) }
+                    friends?.let {
+                        // Friend dependencies must also be declared as regular dependencies - https://github.com/JetBrains/kotlin/commit/69cfa0498a76f0c3eec39eb06b5de70a0d06e41a
+                        addFriendDependency(it)
+                        addRegularDependency(it)
+                    }
+                    addRegularDependency(dependencies)
+
+                    languageVersionSettings = configuration.languageVersionSettings
+                }
+
+                addModule(sourceModule)
+            }
+        }
     }
 
     override fun close() {
