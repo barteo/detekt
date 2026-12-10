@@ -40,6 +40,15 @@ interface DetektExtension {
     val autoCorrect: Property<Boolean>
 
     /**
+     * The id of the analysis engine to analyze with. By default, the only engine on detekt's classpath, or
+     * `standalone`, the Kotlin Analysis API's standalone session, if there are several.
+     *
+     * An engine other than the default one replaces `dev.detekt:detekt-kotlin-analysis-engine-standalone` in the
+     * `detekt` configuration, as the engine's documentation describes.
+     */
+    val analysisEngine: Property<String>
+
+    /**
      * List of Android build variants for which no detekt task should be created.
      *
      * This is a combination of build types and flavors, such as fooDebug or barRelease.

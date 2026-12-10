@@ -5,6 +5,7 @@ import dev.detekt.gradle.extensions.DetektReportType
 import dev.detekt.gradle.extensions.DetektReports
 import dev.detekt.gradle.extensions.FailOnSeverity
 import dev.detekt.gradle.invoke.AllRulesArgument
+import dev.detekt.gradle.invoke.AnalysisEngineArgument
 import dev.detekt.gradle.invoke.ApiVersionArgument
 import dev.detekt.gradle.invoke.AutoCorrectArgument
 import dev.detekt.gradle.invoke.BasePathArgument
@@ -114,6 +115,14 @@ abstract class Detekt @Inject constructor(
     @get:Internal
     abstract val jdkHome: DirectoryProperty
 
+    /**
+     * The id of the analysis engine to analyze with. By default, the only engine on detekt's classpath, or
+     * `standalone`, the Kotlin Analysis API's standalone session, if there are several.
+     */
+    @get:Input
+    @get:Optional
+    abstract val analysisEngine: Property<String>
+
     @get:Console
     abstract val debug: Property<Boolean>
 
@@ -191,6 +200,7 @@ abstract class Detekt @Inject constructor(
             LanguageVersionArgument(languageVersion.orNull),
             JvmTargetArgument(jvmTarget.orNull),
             JdkHomeArgument(jdkHome),
+            AnalysisEngineArgument(analysisEngine.orNull),
             ConfigArgument(config),
             BaselineArgumentOrEmpty(baseline.orNull),
             DefaultReportArgument(reports.checkstyle),

@@ -266,6 +266,12 @@ class CliArgs : CoreCliktCommand(name = "detekt") {
         help = "Use a custom JDK home directory to include into the classpath",
     ).path(mustExist = true, canBeFile = false, canBeDir = true)
 
+    val analysisEngine: String? by option(
+        "--analysis-engine",
+        help = "The id of the analysis engine to analyze with. By default, the only engine on the classpath, or " +
+            "'standalone', the Kotlin Analysis API's standalone session, if there are several.",
+    )
+
     val showVersion: Boolean by option(
         "--version",
         help = "Prints the detekt CLI version.",

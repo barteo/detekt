@@ -2,6 +2,7 @@ public abstract class dev/detekt/gradle/Detekt : org/gradle/api/tasks/SourceTask
 	public fun <init> (Lorg/gradle/api/model/ObjectFactory;Lorg/gradle/workers/WorkerExecutor;Lorg/gradle/api/provider/ProviderFactory;)V
 	public final fun check ()V
 	public abstract fun getAllRules ()Lorg/gradle/api/provider/Property;
+	public abstract fun getAnalysisEngine ()Lorg/gradle/api/provider/Property;
 	public abstract fun getApiVersion ()Lorg/gradle/api/provider/Property;
 	public abstract fun getAutoCorrect ()Lorg/gradle/api/provider/Property;
 	public abstract fun getBasePath ()Lorg/gradle/api/provider/Property;
@@ -34,6 +35,7 @@ public abstract class dev/detekt/gradle/DetektCreateBaselineTask : org/gradle/ap
 	public fun <init> (Lorg/gradle/workers/WorkerExecutor;Lorg/gradle/api/provider/ProviderFactory;)V
 	public final fun baseline ()V
 	public abstract fun getAllRules ()Lorg/gradle/api/provider/Property;
+	public abstract fun getAnalysisEngine ()Lorg/gradle/api/provider/Property;
 	public abstract fun getApiVersion ()Lorg/gradle/api/provider/Property;
 	public abstract fun getAutoCorrect ()Lorg/gradle/api/provider/Property;
 	public abstract fun getBasePath ()Lorg/gradle/api/provider/Property;
@@ -81,6 +83,7 @@ public abstract interface class dev/detekt/gradle/extensions/DetektDependencies 
 public abstract interface class dev/detekt/gradle/extensions/DetektExtension {
 	public fun dependencies (Lorg/gradle/api/Action;)V
 	public abstract fun getAllRules ()Lorg/gradle/api/provider/Property;
+	public abstract fun getAnalysisEngine ()Lorg/gradle/api/provider/Property;
 	public abstract fun getAutoCorrect ()Lorg/gradle/api/provider/Property;
 	public abstract fun getBasePath ()Lorg/gradle/api/file/DirectoryProperty;
 	public abstract fun getBaseline ()Lorg/gradle/api/file/RegularFileProperty;
