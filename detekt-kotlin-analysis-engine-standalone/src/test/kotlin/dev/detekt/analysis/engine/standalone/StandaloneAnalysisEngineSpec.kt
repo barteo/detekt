@@ -6,7 +6,7 @@ import dev.detekt.analysis.engine.AnalysisEngine
 import dev.detekt.analysis.engine.AnalysisModule
 import dev.detekt.analysis.engine.InMemorySourceFile
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.findDescendantOfType
 import org.junit.jupiter.api.AfterEach
