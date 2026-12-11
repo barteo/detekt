@@ -5,13 +5,10 @@ plugins {
 
 dependencies {
     compileOnly(libs.jetbrains.annotations)
-    compileOnly(libs.kotlin.analysisApiIntellijImplementationComponents)
     api(projects.detektApi)
     api(projects.detektTestUtils)
-    api(libs.kotlin.analysisApiSurface)
+    api(libs.kotlin.compiler)
     implementation(libs.kotlin.reflect)
-    implementation(libs.kotlin.analysisApiImplementation)
-    implementation(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
 }
 
 dependencyAnalysis {

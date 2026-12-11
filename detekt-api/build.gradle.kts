@@ -10,14 +10,14 @@ plugins {
 }
 
 dependencies {
-    compileOnlyApi(libs.kotlin.analysisApiSurface)
-    compileOnlyApi(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
+    api(libs.kotlin.compiler)
+    compileOnlyApi(projects.detektKotlinAnalysisApi)
 
     testImplementation(projects.detektTest)
     testImplementation(projects.detektTestUtils)
     testImplementation(libs.assertj.core)
 
-    testFixturesApi(libs.kotlin.analysisApiSurface)
+    testFixturesApi(libs.kotlin.compiler)
     testFixturesImplementation(projects.detektTestUtils)
 }
 

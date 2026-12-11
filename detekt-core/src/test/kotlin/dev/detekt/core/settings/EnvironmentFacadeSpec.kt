@@ -16,7 +16,7 @@ class EnvironmentFacadeSpec {
         root.resolve("Test.kt").writeText("class Test")
         val spec = createNullLoggingSpec {
             project { inputPaths = listOf(root) }
-            compiler { analysisEngine = "standalone" }
+            compiler { analysisEngine = "kc" }
         }
 
         EnvironmentFacade(spec.projectSpec, spec.compilerSpec, spec.loggingSpec).use { environment ->
@@ -36,7 +36,7 @@ class EnvironmentFacadeSpec {
                 .isThrownBy { environment.ktFiles }
                 .withMessage(
                     "Analysis engine 'missing' was requested, but it is not on the class path. Available engines: " +
-                        "standalone."
+                        "kc."
                 )
         }
     }

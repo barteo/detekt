@@ -10,7 +10,7 @@ dependencies {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
 
-    testImplementation(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
+    testImplementation(libs.kotlin.compiler)
     testImplementation(projects.detektTest)
     testImplementation(projects.detektReportComplexity)
     testImplementation(projects.detektTestUtils)

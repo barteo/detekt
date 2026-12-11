@@ -2,7 +2,6 @@ package dev.detekt.test.utils.internal
 
 import com.intellij.lang.ASTNode
 import com.intellij.lang.Language
-import com.intellij.navigation.ItemPresentation
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.TextRange
@@ -161,10 +160,6 @@ class FakeKtElement(private val psiFile: PsiFile = FakePsiFile("")) : KtElement 
     }
 
     override fun getParent(): PsiElement {
-        error("Fake not implemented yet")
-    }
-
-    override fun getPresentation(): ItemPresentation? {
         error("Fake not implemented yet")
     }
 

@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.builtins.StandardNames
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
@@ -99,8 +100,13 @@ class RedundantExplicitOperatorCall(config: Config) :
     context(_: KaSession)
     private fun KtCallExpression.isOperatorCall(expectedCount: Int): Boolean {
         val function = resolveToCall()?.singleFunctionCallOrNull()?.symbol as? KaNamedFunctionSymbol
-        return function != null && function.isOperator && function.valueParameters.size == expectedCount
+        return function != null && function.isOperatorOrBuiltIn() && function.valueParameters.size == expectedCount
     }
+
+    // kc's Analysis API doesn't tell the operator modifier of library functions, so the built-ins' operator functions
+    // (`Int.plus`, `Boolean.not`, ...) are taken as such.
+    private fun KaNamedFunctionSymbol.isOperatorOrBuiltIn(): Boolean =
+        isOperator || callableId?.classId?.startsWith(StandardNames.BUILT_INS_PACKAGE_NAME) == true
 
     private data class SupportedOperator(val symbol: String, val argumentCount: Int)
 

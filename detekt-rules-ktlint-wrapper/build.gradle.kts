@@ -22,8 +22,7 @@ dependencies {
 
     runtimeOnly(libs.slf4j.api)
 
-    implementation(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
-    implementation(libs.kotlin.analysisApiIntellijImplementationComponents)
+    compileOnly(libs.kotlin.compiler)
     testImplementation(projects.detektApi)
     testRuntimeOnly(projects.detektPsiUtils)
     testImplementation(projects.detektTest)
@@ -31,6 +30,7 @@ dependencies {
     testImplementation(projects.detektTestUtils)
     testImplementation(libs.assertj.core)
     testImplementation(libs.classgraph)
+    testImplementation(libs.kotlin.compiler)
     testImplementation(libs.snakeyaml.engine)
 
     testRuntimeOnly(libs.slf4j.nop)

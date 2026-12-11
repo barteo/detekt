@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
+    api(libs.kotlin.compiler)
 }
 
 dependencyAnalysis {
