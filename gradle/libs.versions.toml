@@ -70,6 +70,11 @@ kotlin-analysisApiSurface = { module = "org.jetbrains.kotlin:kotlin-analysis-api
 kotlin-analysisApiStandaloneSurface = { module = "org.jetbrains.kotlin:kotlin-analysis-api-standalone-surface", version.ref = "kotlin-analysisApi" }
 kotlin-analysisApiIntellijApiSurfaceComponents = { module = "org.jetbrains.kotlin:kotlin-analysis-api-intellij-api-surface-components", version.ref = "kotlin-analysisApi" }
 ## Should only be on runtime classpath (see https://youtrack.jetbrains.com/issue/KT-61404/Analysis-API-implement-proper-library-publishing-structure and https://youtrack.jetbrains.com/issue/KT-85528/Move-diagnostic-classes-out-of-analysis-api-fir)
+## kotlin-analysisApiImplementation is still `implementation` (never `api`) where it's used: it's the only artifact with
+## the compiler classes detekt compiles against (e.g. CompilerConfiguration, MessageCollector, K2JVMCompilerArguments,
+## DiagnosticUtils, org.jetbrains.kotlin.utils, org.jetbrains.kotlin.resolve.calls.util). `implementation` publishes it
+## with runtime scope, so consumers don't compile against it and the Gradle plugin can replace it (see detektAnalysisApi
+## in detekt-gradle-plugin).
 kotlin-analysisApiImplementation = { module = "org.jetbrains.kotlin:kotlin-analysis-api-implementation", version.ref = "kotlin-analysisApi" }
 kotlin-analysisApiStandaloneImplementation = { module = "org.jetbrains.kotlin:kotlin-analysis-api-standalone-implementation", version.ref = "kotlin-analysisApi" }
 kotlin-analysisApiFirDiagnostics = { module = "org.jetbrains.kotlin:kotlin-analysis-api-fir-diagnostics", version.ref = "kotlin-analysisApi" }
