@@ -19,20 +19,20 @@ KC_SRC=<kotlin-compiler-go checkout> kc/build.sh test   # the fixture's findings
 ## Build
 
 - **`build.sh`** compiles the modules detekt-cli runs with kotlinc of kc's
-  Kotlin version (2.4.21 at kc 2.4.21-3), one at a time, against kc's Analysis
+  Kotlin version (2.5.0 at kc 2.5.0-1), one at a time, against kc's Analysis
   API jar of that version (kc's `jvm/aa-api`) and `kc-aa.jar`. The modules are the API, core, parser, psi utilities, metrics,
   tooling, utils, the analysis engine and its kc implementation, the rule
   sets, the reports and the command line.
 - No Gradle is involved. It does two things detekt's Gradle build does:
   - It writes detekt-api's `BuildConfig`.
   - It runs the Poko compiler plugin on detekt-api.
-- Kotlin 2.5.0-RC2, which kc's main is on, puts two compiler APIs detekt uses
+- Kotlin 2.5.0, which kc is on, puts two compiler APIs detekt uses
   behind opt-ins, so the build passes those `-opt-in`s. Its PSI makes `KtElement.reference` a
   deprecation error: the three style rules that use it suppress
   `DEPRECATION_ERROR` too.
 - **kc:** `build.sh` takes it from `KC_SRC`, as it is. Without `KC_SRC`, it
   checks out `KC_VERSION` into `build/kc`: a kc release, the tag it is
-  published under (`2.4.21-3`), or a commit. `build.sh` pins the release
+  published under (`2.5.0-1`), or a commit. `build.sh` pins the release
   `libs.versions.toml` names, and the environment's overrides it
   (`KC_VERSION=<commit> kc/build.sh test`). The
   Kotlin version of the Analysis API, `kotlin-compiler` and the stdlib it
@@ -55,7 +55,7 @@ detekt's Gradle build depends on kc's published artifacts
 
 - `detekt-kotlin-analysis-api` is `io.github.barteo.kc:kc-aa` (version `kc`
   in `gradle/libs.versions.toml`), which brings `kc-aa-api`, the Analysis API
-  2.4.21, and `kotlin-compiler` 2.4.21. It brings libkc's natives jar for the
+  2.5.0, and `kotlin-compiler` 2.5.0. It brings libkc's natives jar for the
   host at runtime; `-Pkc.natives=linux-x86_64,macos-aarch64,...` names other
   platforms. `detekt-kotlin-analysis-api-standalone` is gone, and so is the
   JetBrains repository: `detekt-kotlin-analysis-engine-kc` is the engine
@@ -64,10 +64,11 @@ detekt's Gradle build depends on kc's published artifacts
   writes each snippet to a directory of its own and opens a `KcStandalone`
   session over it. `KtTestCompiler` and the documentation generator need only
   PSI; they take their project from a session without sources.
-- Kotlin is 2.4.21 throughout, and `module.gradle.kts` passes the opt-ins
-  `build.sh` passes.
+- The Analysis API and `kotlin-compiler` are 2.5.0 throughout (the Kotlin
+  Gradle plugin that compiles detekt stays on 2.4.21), and
+  `module.gradle.kts` passes the opt-ins `build.sh` passes.
 - kc's artifacts come from Maven Central, at the release `libs.versions.toml`
-  names (2.4.21-3, kc at 15d1056), which `KC_VERSION` in `build.sh` pins too.
+  names (2.5.0-1, kc at 8e3dfda), which `KC_VERSION` in `build.sh` pins too.
   To try an unreleased kc, publish it with kc's `jvm/kc-aa/package.sh` and
   `gradle -p jvm/publish publishToMavenLocal` (`KC_VERSION=<version>`), and
   add `mavenLocal()` to `settings.gradle.kts`'s repositories.
@@ -100,9 +101,9 @@ which kc doesn't check.
 
 What kc needs besides:
 
-- **PSI mutation.** Kotlin PSI 2.4.21's own mutations (`addAnnotationEntry`,
+- **PSI mutation.** Kotlin PSI 2.5.0's own mutations (`addAnnotationEntry`,
   `delete` and others) throw without a `KtPsiMutationService`, which nothing
-  in kotlin-compiler 2.4.21 implements (Kotlin's main falls back to plain
+  in kotlin-compiler 2.5.0 implements (Kotlin's main falls back to plain
   PSI changes). detekt's rules don't use them, but a custom rule that
   corrects code with them fails on kc.
 

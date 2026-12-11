@@ -171,7 +171,7 @@ of its sources, whose facts the files take:
   The view's errors, which are expected there, don't stop its facts.
 
 **PSI.**
-- detekt's `KtFile`s are kotlin-compiler 2.4.21's PSI.
+- detekt's `KtFile`s are kotlin-compiler 2.5.0's PSI.
 - They map to kc's nodes by preorder index. The trees have the same shape,
   and a per-file hash of the kind sequence guards the mapping, as in
   [kc's KSP backend](https://github.com/barteo/kotlin-compiler-go/blob/main/docs/analysis-api.md).

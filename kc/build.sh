@@ -3,8 +3,8 @@
 # checkout of detekt (its main and kc's changes to it), compiled with
 # kotlinc against kc's Analysis API (jvm/kc-aa in kotlin-compiler-go) and
 # the Analysis API jar kc's jvm/aa-api builds, of the Kotlin version that kc
-# is on (VERSION in its jvm/ksp/build.sh, 2.4.21 at the default
-# KC_VERSION, 2.5.0-RC2 on kc's main). kc answers the Analysis API session detekt's rules analyze
+# is on (VERSION in its jvm/ksp/build.sh, 2.5.0 at the default
+# KC_VERSION). kc answers the Analysis API session detekt's rules analyze
 # in (kc/detekt.md).
 #
 #	kc/build.sh [test]
@@ -13,10 +13,10 @@
 # $KC_REPO at $KC_VERSION, checked out shallow into build/kc and made again
 # when it is at another commit. KC_VERSION is a kc release, the tag it is
 # published under, the version gradle/libs.versions.toml's kc names (such
-# as 2.4.21-3), or a commit; the environment's KC_VERSION overrides the
+# as 2.5.0-1), or a commit; the environment's KC_VERSION overrides the
 # one pinned here:
 #
-#	KC_VERSION=2.4.21-3 kc/build.sh test
+#	KC_VERSION=2.5.0-1 kc/build.sh test
 #
 # kc's jvm/kc-aa/build.sh builds kc-aa.jar and libkc.so there, which needs
 # Go.
@@ -51,7 +51,7 @@ set -euo pipefail
 
 KC_REPO=https://github.com/barteo/kotlin-compiler-go.git
 # The kc release gradle/libs.versions.toml takes from Maven Central.
-KC_VERSION=${KC_VERSION:-2.4.21-3}
+KC_VERSION=${KC_VERSION:-2.5.0-1}
 MAVEN=${MAVEN_REPO:-https://repo1.maven.org/maven2}
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -127,14 +127,14 @@ jars() {
 	done
 	echo "$cp"
 }
-deps=$(jars com.github.ajalt.clikt:clikt-core-jvm:5.1.0 org.snakeyaml:snakeyaml-engine:3.2 \
+deps=$(jars com.github.ajalt.clikt:clikt-core-jvm:5.2.1 org.snakeyaml:snakeyaml-engine:3.2 \
 	org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0 io.github.detekt.sarif4k:sarif4k-jvm:0.8.0 \
 	org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0 org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0 \
 	org.jetbrains.kotlinx:kotlinx-serialization-json-io-jvm:1.13.0 org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.8.2 \
 	org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.8.2)
-poko=$(jars dev.drewhamilton.poko:poko-compiler-plugin:0.23.1 dev.drewhamilton.poko:poko-annotations-jvm:0.23.1)
-pokoPlugin=$out/m2/poko-compiler-plugin-0.23.1.jar
-pokoAnnotations=$out/m2/poko-annotations-jvm-0.23.1.jar
+poko=$(jars dev.drewhamilton.poko:poko-compiler-plugin:0.23.2 dev.drewhamilton.poko:poko-annotations-jvm:0.23.2)
+pokoPlugin=$out/m2/poko-compiler-plugin-0.23.2.jar
+pokoAnnotations=$out/m2/poko-annotations-jvm-0.23.2.jar
 
 # detekt's modules, in dependency order. detekt-report-complexity is only
 # on the class path the HTML and Markdown reports compile against, as in
@@ -181,7 +181,7 @@ for m in "${modules[@]}"; do
 	fi
 	echo "build.sh: $m" >&2
 	# kotlin-compiler puts the message collector key and the K1 API that
-	# the psi utilities still use behind opt-ins, and 2.5.0-RC2 marks
+	# the psi utilities still use behind opt-ins, and 2.5.0 marks
 	# experimental some of the PSI (KtResolvable) too. detekt's Gradle
 	# build passes the same opt-ins.
 	kotlinc -cp "$cp" -d "$classes/$m" -module-name "$m" -jvm-target 17 -jvm-default=no-compatibility -nowarn \
