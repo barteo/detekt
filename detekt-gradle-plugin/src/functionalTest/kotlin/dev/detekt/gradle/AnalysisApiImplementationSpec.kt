@@ -12,7 +12,6 @@ class AnalysisApiImplementationSpec {
 
     private val kotlinVersion = getSupportedKotlinVersion()
 
-    /** Prints each artifact on the classpath of the `detekt` task as `<component> | <file name>`. */
     private val printDetektClasspath = """
         tasks.register("printDetektClasspath") {
             val artifacts = configurations.getByName("detekt").incoming.artifacts.resolvedArtifacts
