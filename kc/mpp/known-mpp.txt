@@ -1,0 +1,10 @@
+# The differences between stock detekt-cli, built from detekt's main, with
+# a module per fragment (want-mpp.txt, bench/stock-want.sh) and this
+# branch on kc, on kc/mpp with its fragments: "- " a stock finding kc
+# lacks, "+ " one it has more. Each is kc's; a fix in kc deletes its lines.
+#
+# A library's internal function called under the file's
+# @Suppress("INVISIBLE_REFERENCE"): FIR resolves the call to an error with
+# the function its candidate, so the qualified name is needed; kc resolves
+# it to the function, and finds the qualifier unnecessary.
++ jvm/mpp/Probes.kt:11:5 UnnecessaryFullyQualifiedName
