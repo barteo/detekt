@@ -14,6 +14,7 @@ import dev.detekt.gradle.plugin.DetektBasePlugin.Companion.CONFIG_FILE
 import dev.detekt.gradle.plugin.internal.DetektAndroidCompilations
 import dev.detekt.gradle.plugin.internal.DetektJvmCompilations
 import dev.detekt.gradle.plugin.internal.DetektKmpJvmCompilations
+import dev.detekt.gradle.plugin.internal.excludeDefaultAnalysisApiImplementationIfReplaced
 import dev.detekt.gradle.plugin.internal.setVisibleCompat
 import org.gradle.api.Incubating
 import org.gradle.api.Plugin
@@ -125,6 +126,16 @@ class DetektPlugin : Plugin<Project> {
     }
 
     private fun configurePluginDependencies(project: Project, extension: DetektExtension) {
+        val analysisApi = project.configurations.register(CONFIGURATION_DETEKT_ANALYSIS_API) { configuration ->
+            configuration.setVisibleCompat(false)
+            configuration.description =
+                "Another Kotlin Analysis API implementation that replaces the default one on the detekt classpath."
+            configuration.isCanBeResolved = false
+            configuration.isCanBeConsumed = false
+
+            configuration.fromDependencyCollector(extension.dependencies.analysisApi)
+        }
+
         project.configurations.register(CONFIGURATION_DETEKT) { configuration ->
             configuration.setVisibleCompat(false)
             configuration.isTransitive = true
@@ -136,6 +147,9 @@ class DetektPlugin : Plugin<Project> {
                 val version = extension.toolVersion.get()
                 dependencySet.add(project.dependencies.create("dev.detekt:detekt-cli:$version"))
             }
+
+            configuration.extendsFrom(analysisApi.get())
+            configuration.excludeDefaultAnalysisApiImplementationIfReplaced(analysisApi.get())
 
             configuration.attributes {
                 it.attribute(Category.CATEGORY_ATTRIBUTE, project.objects.named(Category::class.java, Category.LIBRARY))
@@ -153,6 +167,11 @@ class DetektPlugin : Plugin<Project> {
                     project.objects.named(TargetJvmEnvironment::class.java, TargetJvmEnvironment.STANDARD_JVM)
                 )
             }
+        }
+
+        // Plugins share the class loader with detekt, so they mustn't bring the default implementation back either.
+        project.configurations.named(CONFIGURATION_DETEKT_PLUGINS) { configuration ->
+            configuration.excludeDefaultAnalysisApiImplementationIfReplaced(analysisApi.get())
         }
     }
 
@@ -209,6 +228,7 @@ class DetektPlugin : Plugin<Project> {
 }
 
 internal const val CONFIGURATION_DETEKT = "detekt"
+internal const val CONFIGURATION_DETEKT_ANALYSIS_API = "detektAnalysisApi"
 
 internal fun ProviderFactory.isWorkerApiEnabled(): Boolean =
     gradleProperty("detekt.use.worker.api").getOrElse("false") == "true"

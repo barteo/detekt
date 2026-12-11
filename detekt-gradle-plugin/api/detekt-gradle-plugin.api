@@ -75,6 +75,7 @@ public abstract class dev/detekt/gradle/extensions/CustomDetektReport {
 }
 
 public abstract interface class dev/detekt/gradle/extensions/DetektDependencies : org/gradle/api/artifacts/dsl/Dependencies {
+	public abstract fun getAnalysisApi ()Lorg/gradle/api/artifacts/dsl/DependencyCollector;
 	public abstract fun getPlugin ()Lorg/gradle/api/artifacts/dsl/DependencyCollector;
 }
 

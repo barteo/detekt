@@ -531,3 +531,59 @@ configurations.all {
 
 If Kotlin dependencies are being aligned like this then exclude the `detekt` dependency configuration with something
 like `configurations.matching { it.name != "detekt" }.all`.
+
+## <a name="analysis-api">Using another Analysis API implementation</a>
+
+detekt analyzes code with the [Kotlin Analysis API](https://kotlin.github.io/analysis-api/). The Gradle plugin puts
+the default implementation of the Analysis API on detekt's classpath: the
+`org.jetbrains.kotlin:kotlin-analysis-api-*-implementation*` modules and the modules they bring along, at the Kotlin
+version detekt was compiled against. You can run detekt on another implementation of the same Analysis API instead,
+for example a fork or a build of another Kotlin version, by declaring it in the `detektAnalysisApi` configuration or
+with `analysisApi` in the `detekt` extension:
+
+#### Groovy DSL
+
+```groovy
+dependencies {
+    detektAnalysisApi "com.example:analysis-api-fork:1.0.0"
+}
+```
+
+#### Kotlin DSL
+
+```kotlin
+detekt {
+    dependencies {
+        analysisApi("com.example:analysis-api-fork:1.0.0")
+    }
+}
+```
+
+When `detektAnalysisApi` is not empty, the plugin removes these modules from the `detekt` and `detektPlugins`
+configurations and uses the declared dependencies in their place:
+
+- `org.jetbrains.kotlin:kotlin-analysis-api-implementation`
+- `org.jetbrains.kotlin:kotlin-analysis-api-standalone-implementation`
+- `org.jetbrains.kotlin:kotlin-analysis-api-intellij-implementation-components`
+- `org.jetbrains.kotlin:kotlin-analysis-api-platform-interface`
+- `org.jetbrains.kotlin:kotlin-analysis-api-fir-diagnostics`
+
+The Analysis API surface modules (`kotlin-analysis-api-surface`, `kotlin-analysis-api-standalone-surface` and
+`kotlin-analysis-api-intellij-api-surface-components`) stay on the classpath. A replacement can use the same
+coordinates as a removed module, for example `org.jetbrains.kotlin:kotlin-analysis-api-implementation` at another
+version, and it can be a local jar declared with `files(...)`.
+
+The replacement must:
+
+- provide the classes of all the removed modules, either itself or through its own dependencies. detekt keeps calling
+  the standalone Analysis API session builder (`buildStandaloneAnalysisAPISession`) and uses some compiler classes,
+  such as `CompilerConfiguration`, that the default implementation contains;
+- be binary-compatible with the Analysis API surface version detekt was compiled against. That is the
+  `kotlin-analysisApi` version in detekt's
+  [`libs.versions.toml`](https://github.com/detekt/detekt/blob/main/gradle/libs.versions.toml), which
+  `dev.detekt.gradle.getSupportedKotlinVersion()` returns;
+- report that same version as `KotlinCompilerVersion.VERSION`. detekt checks it on startup and refuses to run with
+  another one, as described in [Gradle runtime dependencies](#dependencies).
+
+detekt doesn't verify any of this beyond the version check. A replacement that isn't compatible fails at runtime,
+typically with a `NoSuchMethodError`, a `NoClassDefFoundError` or a `ClassCastException`.
