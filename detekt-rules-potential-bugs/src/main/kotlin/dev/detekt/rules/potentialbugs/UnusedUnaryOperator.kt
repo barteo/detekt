@@ -63,11 +63,13 @@ class UnusedUnaryOperator(config: Config) :
         analyze(expression) {
             val parentOrSelf = expression.parentBinaryExpressionOrThis()
             if (parentOrSelf.isUsedAsExpression) return
+            // A built-in operator resolves to its symbol, or to none at all on kc's Analysis API.
             @OptIn(KtExperimentalApi::class, KaExperimentalApi::class)
-            val operatorSymbol =
-                expression.operationReference.resolveSuccessfulSymbol() as? KaNamedFunctionSymbol ?: return
-            val classId = operatorSymbol.callableId?.classId ?: return
-            if (!classId.startsWith(StandardNames.BUILT_INS_PACKAGE_NAME)) return
+            val operatorSymbol = expression.operationReference.resolveSuccessfulSymbol()
+            if (operatorSymbol != null) {
+                val classId = (operatorSymbol as? KaNamedFunctionSymbol)?.callableId?.classId ?: return
+                if (!classId.startsWith(StandardNames.BUILT_INS_PACKAGE_NAME)) return
+            }
             val message = "This '${parentOrSelf.text}' is not used"
             report(Finding(Entity.from(expression), message))
         }

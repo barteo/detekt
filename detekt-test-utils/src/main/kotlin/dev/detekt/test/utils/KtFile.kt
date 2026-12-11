@@ -1,22 +1,21 @@
 package dev.detekt.test.utils
 
-import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.diagnostics.KaDiagnosticCheckerKind
+import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
+import org.jetbrains.kotlin.analysis.api.components.collectDiagnostics
 import org.jetbrains.kotlin.analysis.api.diagnostics.KaSeverity
-import org.jetbrains.kotlin.analysis.api.diagnostics.diagnostics
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.diagnostics.PsiDiagnosticUtils
 import org.jetbrains.kotlin.psi.KtFile
 
 /**
  * Throw an exception if the KtFile had any compilation error
+ *
+ * kc's Analysis API doesn't implement `compile()` or `diagnostics()`, so this checks the file's diagnostics.
  */
-@OptIn(KaExperimentalApi::class)
 internal fun KtFile.checkNoCompilationErrors() {
     val file = this
     val errors = analyze(file) {
-        file.diagnostics()
-            .withCheckers(KaDiagnosticCheckerKind.COMMON)
+        file.collectDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
             .filter { it.severity == KaSeverity.ERROR }
             .map {
                 val lineAndColumn = PsiDiagnosticUtils.offsetToLineAndColumn(
@@ -25,7 +24,6 @@ internal fun KtFile.checkNoCompilationErrors() {
                 )
                 "${it.severity.name} ${it.defaultMessage} (${it.psi.containingFile.name}:${lineAndColumn.line}:${lineAndColumn.column})"
             }
-            .toList()
     }
 
     check(errors.isEmpty()) { errors.joinToString("\n") }

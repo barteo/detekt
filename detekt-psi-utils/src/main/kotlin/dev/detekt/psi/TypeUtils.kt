@@ -1,8 +1,8 @@
 package dev.detekt.psi
 
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.diagnostics.KaDiagnosticCheckerKind
-import org.jetbrains.kotlin.analysis.api.diagnostics.diagnostics
+import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
+import org.jetbrains.kotlin.analysis.api.components.directDiagnostics
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.types.hasFlexibleNullability
@@ -27,7 +27,8 @@ import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
 fun KtExpression.isNullable(shouldConsiderPlatformTypeAsNullable: Boolean): Boolean {
     if (this is KtSafeQualifiedExpression) {
         analyze(this) {
-            return diagnostics().directOnly(true).withCheckers(KaDiagnosticCheckerKind.COMMON)
+            @Suppress("DEPRECATION") // kc's Analysis API answers directDiagnostics, not diagnostics()
+            return directDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                 .none { it.factoryName == "UNNECESSARY_SAFE_CALL" }
         }
     }
