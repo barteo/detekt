@@ -7,8 +7,9 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
+import org.jetbrains.kotlin.analysis.api.components.directDiagnostics
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
@@ -40,6 +41,7 @@ class Deprecation(config: Config) :
     @OptIn(KaExperimentalApi::class)
     private fun deprecationDiagnostic(element: KtElement): String? =
         analyze(element) {
+            @Suppress("DEPRECATION") // kc's Analysis API answers directDiagnostics, not diagnostics()
             element
                 .directDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                 .firstOrNull { it.factoryName == "DEPRECATION" }

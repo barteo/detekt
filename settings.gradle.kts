@@ -31,7 +31,6 @@ include("detekt-rules-empty-blocks")
 include("detekt-rules-potential-bugs")
 include("detekt-rules-exceptions")
 include("detekt-rules-ktlint-wrapper")
-include("detekt-rules-ktlint-wrapper:ktlint-repackage")
 include("detekt-rules-libraries")
 include("detekt-rules-naming")
 include("detekt-rules-performance")
@@ -50,12 +49,12 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 enableFeaturePreview("STABLE_CONFIGURATION_CACHE")
 
 plugins {
-    id("com.gradle.develocity") version "4.6.1"
+    id("com.gradle.develocity") version "4.6.2"
     id("com.gradle.common-custom-user-data-gradle-plugin") version "2.8.0"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.autonomousapps.build-health") version "3.21.0"
     // Kotlin plugin must be added to classpath to support build-health analysis
-    id("org.jetbrains.kotlin.jvm") version "2.4.21" apply false
+    id("org.jetbrains.kotlin.jvm") version "2.5.0" apply false
 }
 
 val isCiBuild = providers.environmentVariable("CI").isPresent

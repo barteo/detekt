@@ -7,8 +7,9 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
+import org.jetbrains.kotlin.analysis.api.components.directDiagnostics
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtUnaryExpression
 
@@ -40,6 +41,7 @@ class UnnecessaryNotNullOperator(config: Config) :
         if (expression.operationToken != KtTokens.EXCLEXCL) return
 
         analyze(expression) {
+            @Suppress("DEPRECATION") // kc's Analysis API answers directDiagnostics, not diagnostics()
             val compilerReports = expression.directDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
             if (compilerReports.any { it.factoryName == "UNNECESSARY_NOT_NULL_ASSERTION" }) {
                 report(

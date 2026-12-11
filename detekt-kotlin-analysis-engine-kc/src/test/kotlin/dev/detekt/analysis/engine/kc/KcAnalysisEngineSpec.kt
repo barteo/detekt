@@ -6,7 +6,10 @@ import dev.detekt.analysis.engine.AnalysisEngine
 import dev.detekt.analysis.engine.AnalysisModule
 import dev.detekt.analysis.engine.InMemorySourceFile
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.expressions.returnType
+import org.jetbrains.kotlin.analysis.api.session.analyze
+import org.jetbrains.kotlin.analysis.api.types.KaStandardTypeClassIds
+import org.jetbrains.kotlin.analysis.api.types.classId
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.findDescendantOfType
 import org.junit.jupiter.api.AfterEach
@@ -54,7 +57,7 @@ class KcAnalysisEngineSpec {
 
         assertThat(session.ktFiles.map { it.name }).containsExactlyInAnyOrder("Greeting.kt", "Main.kt")
         val property = session.ktFiles.single { it.name == "Main.kt" }.findDescendantOfType<KtProperty>()!!
-        assertThat(analyze(property) { property.returnType.isStringType }).isTrue()
+        assertThat(analyze(property) { property.returnType.classId == KaStandardTypeClassIds.STRING }).isTrue()
     }
 
     @Test

@@ -7,8 +7,9 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
+import org.jetbrains.kotlin.analysis.api.components.directDiagnostics
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.psi.KtExpression
 
 /**
@@ -44,6 +45,7 @@ class UnreachableCode(config: Config) :
         super.visitExpression(expression)
 
         val isUnreachableCode = analyze(expression) {
+            @Suppress("DEPRECATION") // kc's Analysis API answers directDiagnostics, not diagnostics()
             expression
                 .directDiagnostics(KaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
                 .any { it.factoryName == "UNREACHABLE_CODE" || it.factoryName == "USELESS_ELVIS" }

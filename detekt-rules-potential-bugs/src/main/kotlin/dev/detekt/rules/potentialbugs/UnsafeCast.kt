@@ -8,8 +8,9 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
+import org.jetbrains.kotlin.analysis.api.components.directDiagnostics
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpressionWithTypeRHS
 import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
@@ -48,6 +49,7 @@ class UnsafeCast(config: Config) :
         if (operationToken != KtTokens.AS_KEYWORD && operationToken != KtTokens.AS_SAFE) return
 
         val isCastNeverSucceeds = analyze(expression) {
+            @Suppress("DEPRECATION") // kc's Analysis API answers directDiagnostics, not diagnostics()
             expression
                 .directDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                 .any { it.factoryName == "CAST_NEVER_SUCCEEDS" }
