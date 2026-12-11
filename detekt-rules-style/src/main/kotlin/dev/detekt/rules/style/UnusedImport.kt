@@ -10,14 +10,15 @@ import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
 import dev.detekt.psi.isPartOf
-import org.jetbrains.kotlin.analysis.api.KaImplementationDetail
-import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbols
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.idea.references.KtSimpleNameReference
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocTag
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtDeclaration
@@ -194,28 +195,21 @@ class UnusedImport(config: Config) :
             return setOfNotNull(callableFqName, companionCallableFqName)
         }
 
-        @OptIn(KaImplementationDetail::class)
         private fun KtReferenceExpression.fqNamesOrEmpty(): Set<FqName> =
             analyze(this) {
-                @Suppress("DEPRECATION", "DEPRECATION_ERROR")
-                // Replace with 'resolveSymbol()?.fqNamesForImport.orEmpty()` when it starts working in a future Kotlin/AA release
-                (this@fqNamesOrEmpty.reference as? KtSimpleNameReference)
-                    ?.resolveToSymbol()
+                @OptIn(KaExperimentalApi::class)
+                resolveSuccessfulSymbol()
                     ?.fqNamesForImport
                     .orEmpty()
             }
 
-        @OptIn(KaImplementationDetail::class)
+        @OptIn(KaExperimentalApi::class)
         private fun KtImportDirective.resolvedImportFqNames(): Set<FqName> {
             val selector =
                 importedReference?.getQualifiedElementSelector() as? KtReferenceExpression
                     ?: return emptySet()
             return analyze(selector) {
-                @Suppress("DEPRECATION", "DEPRECATION_ERROR")
-                (selector.reference as? KtSimpleNameReference)
-                    ?.resolveToSymbols()
-                    ?.flatMapTo(mutableSetOf()) { it.fqNamesForImport }
-                    .orEmpty()
+                selector.resolveSuccessfulSymbols().flatMapTo(mutableSetOf()) { it.fqNamesForImport }
             }
         }
     }
